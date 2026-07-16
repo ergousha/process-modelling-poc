@@ -1,0 +1,157 @@
+{
+  "site_volumes_hl": {
+    "Topology_A": 200.0,
+    "Topology_B": 400.0,
+    "Topology_C": 300.0
+  },
+  "site_volumes_are_distinct": true,
+  "products": [
+    "Pilsner",
+    "Ale"
+  ],
+  "fault_classes": [
+    "HEALTHY",
+    "OVERHEATING",
+    "COLD_CRASH",
+    "STUCK_FERMENTATION",
+    "SENSOR_DRIFT"
+  ],
+  "raw_feature_columns": {
+    "Topology_A": [
+      "topology_a.vessel_1.temp_c",
+      "topology_a.vessel_1.temp_spread",
+      "topology_a.vessel_1.gravity",
+      "topology_a.vessel_1.valve_pct",
+      "topology_a.cooling.total_effect_hl_c_per_min"
+    ],
+    "Topology_B": [
+      "topology_b.vessel_1.temp_f",
+      "topology_b.vessel_1.temp_spread",
+      "topology_b.vessel_1.gravity",
+      "topology_b.vessel_1.solenoid",
+      "topology_b.vessel_2.temp_f",
+      "topology_b.vessel_2.temp_spread",
+      "topology_b.vessel_2.gravity",
+      "topology_b.vessel_2.solenoid",
+      "topology_b.vessel_3.temp_f",
+      "topology_b.vessel_3.temp_spread",
+      "topology_b.vessel_3.gravity",
+      "topology_b.vessel_3.solenoid",
+      "topology_b.vessel_4.temp_f",
+      "topology_b.vessel_4.temp_spread",
+      "topology_b.vessel_4.gravity",
+      "topology_b.vessel_4.solenoid",
+      "topology_b.cooling.total_effect_hl_c_per_min"
+    ],
+    "Topology_C": [
+      "topology_c.vessel_1.temp_c",
+      "topology_c.vessel_1.temp_spread",
+      "topology_c.vessel_1.gravity",
+      "topology_c.vessel_2.temp_c",
+      "topology_c.vessel_2.temp_spread",
+      "topology_c.vessel_2.gravity",
+      "topology_c.cooling.total_effect_hl_c_per_min"
+    ]
+  },
+  "raw_feature_counts": {
+    "Topology_A": 5,
+    "Topology_B": 17,
+    "Topology_C": 7
+  },
+  "raw_schemas_identical": false,
+  "raw_transfer_feature_layer": "native units (\u00b0C/\u00b0F, valve %/solenoid, absolute cooling)",
+  "asset_specific_adapter_count": 3,
+  "generic_process_aggregator_count": 1,
+  "canonical_outputs_numerically_equal": {
+    "Topology_A": true,
+    "Topology_B": true,
+    "Topology_C": true
+  },
+  "shared_utility_site": "Topology_C",
+  "shared_utility_allocation_available": false,
+  "curated_attributes": {
+    "registry_omits": [
+      "capacity_hl",
+      "temp_unit",
+      "thermal_mass",
+      "cooling_capacity",
+      "actuator_type"
+    ],
+    "raw_registry_fields": [
+      "equipment_id",
+      "site_id",
+      "topology",
+      "equipment_role",
+      "parent_utility_id"
+    ],
+    "intensive_features_need_curation": true
+  },
+  "ownership_cost": {
+    "asset_definitions_for_n_sites": "N (one adapter per topology)",
+    "process_definitions_for_n_sites": "1 (single generic aggregator)",
+    "current_sites": 3,
+    "asset_definitions_now": 3,
+    "process_definitions_now": 1,
+    "definition_reuse_ratio": 3.0,
+    "equipment_types": [
+      "Fermenter",
+      "ConditioningTank"
+    ],
+    "asset_definitions_multi_type_now": 6,
+    "process_definitions_multi_type_now": 1,
+    "multi_type_reuse_ratio": 6.0
+  },
+  "cross_equipment": {
+    "equipment_types": [
+      "Fermenter",
+      "ConditioningTank"
+    ],
+    "fermenter_measurement_columns": [
+      "temperature_value",
+      "temperature_intra_spread",
+      "gravity_value",
+      "actuator_value"
+    ],
+    "conditioning_measurement_columns": [
+      "cond_temp_value",
+      "cond_temp_intra_spread",
+      "pressure_value",
+      "vdk_value"
+    ],
+    "raw_schemas_disjoint": true,
+    "conditioning_topologies": {
+      "Topology_A": {
+        "vessel_count": 1,
+        "active_volume_hl": 200.0,
+        "temp_unit": "C",
+        "pressure_unit": "bar"
+      },
+      "Topology_B": {
+        "vessel_count": 2,
+        "active_volume_hl": 400.0,
+        "temp_unit": "F",
+        "pressure_unit": "psi"
+      },
+      "Topology_C": {
+        "vessel_count": 1,
+        "active_volume_hl": 300.0,
+        "temp_unit": "C",
+        "pressure_unit": "bar"
+      }
+    },
+    "conditioning_only_faults": [
+      "DIACETYL_STALL",
+      "PRESSURE_LOSS"
+    ],
+    "fault_carrying_signals_absent_from_fermenter": {
+      "DIACETYL_STALL": "diacetyl",
+      "PRESSURE_LOSS": "pressure"
+    },
+    "note": "one ProcessRun spans Fermenter + ConditioningTank; per-equipment-type asset rows have disjoint schemas and cannot be stacked into one model"
+  },
+  "genealogy": {
+    "blend_lots": 26,
+    "many_to_one_supported": true,
+    "note": "asset hierarchy cannot express batch<->tank many-to-many or cross-stage blend"
+  }
+}

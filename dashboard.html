@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fermantasyon Veri Modeli Kanıt Paneli</title>
+    <style>
+        :root {
+            --ink: #172126;
+            --muted: #667176;
+            --paper: #f4f1e8;
+            --surface: #fffef9;
+            --line: #d7d3c7;
+            --asset: #b23a32;
+            --asset-soft: #f7e8e3;
+            --process: #087e6a;
+            --process-soft: #dff0e9;
+            --signal: #dc8c22;
+            --navy: #23425b;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            background:
+                repeating-linear-gradient(90deg, transparent 0, transparent 79px, rgba(35, 66, 91, 0.035) 80px),
+                var(--paper);
+            font-family: "Avenir Next", Avenir, "Gill Sans", sans-serif;
+        }
+
+        button, select { font: inherit; }
+
+        .shell { max-width: 1460px; margin: 0 auto; padding: 28px 32px 60px; }
+
+        header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 24px;
+            align-items: end;
+            padding-bottom: 20px;
+            border-bottom: 3px solid var(--ink);
+        }
+
+        .eyebrow, .section-kicker {
+            margin: 0 0 7px;
+            color: var(--asset);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            max-width: 860px;
+            margin: 0;
+            font-family: Charter, "Iowan Old Style", Georgia, serif;
+            font-size: clamp(32px, 4vw, 58px);
+            line-height: 1.02;
+            letter-spacing: 0;
+        }
+
+        h2, h3 { margin: 0; letter-spacing: 0; }
+        h2 { font-family: Charter, "Iowan Old Style", Georgia, serif; font-size: 28px; }
+        h3 { font-size: 16px; }
+        p { line-height: 1.55; }
+
+        .run-meta { color: var(--muted); font-size: 12px; text-align: right; }
+        .run-meta strong { display: block; color: var(--ink); font-size: 13px; }
+
+        .thesis {
+            display: grid;
+            grid-template-columns: 1.45fr 0.55fr;
+            gap: 1px;
+            margin-top: 20px;
+            border: 1px solid var(--line);
+            background: var(--line);
+        }
+
+        .thesis-copy, .verdict { padding: 25px 28px; background: var(--surface); }
+        .thesis-copy p { max-width: 850px; margin: 8px 0 0; font-size: 18px; }
+        .verdict { background: var(--ink); color: white; }
+        .verdict span { display: block; color: #cbd5d9; font-size: 12px; text-transform: uppercase; }
+        .verdict strong { display: block; margin-top: 8px; font-size: 34px; line-height: 1; }
+        .verdict small { display: block; margin-top: 7px; color: #dbe1e3; line-height: 1.4; }
+
+        .method-strip {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            margin: 18px 0 38px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+        }
+
+        .method-item { min-width: 0; padding: 14px 16px; border-right: 1px solid var(--line); }
+        .method-item:last-child { border-right: 0; }
+        .method-item span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+        .method-item strong { display: block; margin-top: 4px; font-size: 14px; overflow-wrap: anywhere; }
+
+        section { margin-top: 42px; }
+        .section-head { display: flex; justify-content: space-between; gap: 20px; align-items: end; margin-bottom: 16px; }
+        .section-head p { max-width: 680px; margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
+
+        .transfer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+
+        .topology-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .topology-card {
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: var(--surface);
+        }
+
+        .equipment-line { display: flex; gap: 7px; align-items: end; height: 72px; margin: 15px 0; }
+        .vessel-glyph {
+            position: relative;
+            width: 44px;
+            height: 64px;
+            border: 2px solid var(--navy);
+            border-radius: 3px 3px 15px 15px;
+            background: linear-gradient(to top, rgba(8, 126, 106, 0.25) 0 62%, transparent 62%);
+        }
+        .vessel-glyph::before { content: ""; position: absolute; left: 8px; right: 8px; top: -7px; border-top: 2px solid var(--navy); }
+        .vessel-glyph.large { width: 72px; }
+        .utility-glyph { align-self: center; padding: 8px 10px; border-left: 4px solid var(--signal); color: var(--muted); font-size: 11px; }
+        .stage-arrow { align-self: center; color: var(--muted); font-size: 18px; padding: 0 2px; }
+        .brite-glyph {
+            position: relative;
+            width: 34px;
+            height: 58px;
+            border: 2px solid var(--signal);
+            border-radius: 15px 15px 15px 15px;
+            background: linear-gradient(to top, rgba(220, 140, 34, 0.28) 0 78%, transparent 78%);
+        }
+        .brite-glyph::before { content: ""; position: absolute; left: 10px; right: 10px; top: -6px; height: 6px; border: 2px solid var(--signal); border-radius: 4px 4px 0 0; border-bottom: none; }
+        .stage-label { display: block; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+        .topology-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+
+        .proof-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            margin-bottom: 18px;
+            border: 1px solid var(--line);
+            background: var(--line);
+        }
+        .proof-item { padding: 15px; background: var(--surface); }
+        .proof-item span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+        .proof-item strong { display: block; margin-top: 5px; font-size: 19px; }
+
+        .topology-explorer {
+            display: grid;
+            grid-template-columns: 300px minmax(0, 1fr);
+            gap: 14px;
+            margin-top: 14px;
+        }
+        .topology-controls { padding: 19px; border: 1px solid var(--line); background: var(--surface); }
+        .topology-controls select { width: 100%; margin: 12px 0; padding: 9px; border: 1px solid var(--line); color: var(--ink); background: var(--paper); }
+        .topology-charts { display: grid; gap: 12px; }
+        #topology-signal-chart { height: 220px; }
+        #topology-decision-chart { height: 125px; }
+
+        .transfer-card {
+            min-height: 228px;
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-top: 5px solid var(--navy);
+            border-radius: 4px;
+            background: var(--surface);
+        }
+
+        .transfer-card.asset { border-top-color: var(--asset); }
+        .transfer-card.process { border-top-color: var(--process); }
+        .transfer-card .stage { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .transfer-card h3 { margin-top: 7px; min-height: 42px; }
+        .score { margin: 15px 0 1px; font-family: Charter, Georgia, serif; font-size: 44px; line-height: 1; }
+        .score-label { color: var(--muted); font-size: 11px; }
+        .interval { margin: 7px 0 12px; color: var(--muted); font-size: 12px; }
+        .mini-pair { display: flex; gap: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
+        .mini-pair strong { display: block; margin-top: 2px; font-size: 16px; }
+        .takeaway { margin: 13px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+        .claim-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; }
+        .claim-panel, .shift-panel, .scenario-panel, .chart-panel {
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: var(--surface);
+        }
+
+        .claim-panel, .shift-panel { padding: 22px; }
+        .check-list { margin-top: 14px; border-top: 1px solid var(--line); }
+        .check-row {
+            display: grid;
+            grid-template-columns: 22px minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid var(--line);
+            font-size: 13px;
+        }
+
+        .check-mark {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            color: white;
+            background: var(--process);
+            font-size: 12px;
+            line-height: 18px;
+            text-align: center;
+        }
+
+        .check-value { font-weight: 700; color: var(--process); }
+
+        .mini-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
+        .mini-table th { text-align: left; color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+        .mini-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+        .mini-table tr:last-child td { border-bottom: 0; }
+
+        .shift-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 17px; }
+        .shift-block span { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+        .range-track { position: relative; height: 9px; margin: 12px 0 8px; background: #e4e1d8; }
+        .range-a, .range-b { position: absolute; height: 4px; }
+        .range-a { top: 0; background: var(--asset); }
+        .range-b { bottom: 0; background: var(--navy); }
+        .legend-line { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+        .legend-line b { color: var(--ink); }
+        .shift-note { margin: 16px 0 0; padding-left: 13px; border-left: 3px solid var(--signal); color: var(--muted); font-size: 13px; }
+
+        .scenario-toolbar { display: flex; gap: 5px; padding: 4px; border: 1px solid var(--line); background: var(--surface); }
+        .scenario-button {
+            min-height: 36px;
+            padding: 7px 12px;
+            border: 0;
+            border-radius: 3px;
+            color: var(--muted);
+            background: transparent;
+            cursor: pointer;
+        }
+        .scenario-button[aria-pressed="true"] { color: white; background: var(--ink); }
+
+        .scenario-layout { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 18px; }
+        .scenario-panel { padding: 21px; }
+        .scenario-panel .finding { margin: 10px 0 17px; font-family: Charter, Georgia, serif; font-size: 22px; line-height: 1.25; }
+        .scenario-stat { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+        .scenario-stat strong { text-align: right; }
+        .scenario-explain { margin: 16px 0 0; color: var(--muted); font-size: 13px; }
+
+        .charts-stack { display: grid; gap: 12px; }
+        .chart-panel { padding: 16px 17px; }
+        .chart-title { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 8px; }
+        .chart-title span { color: var(--muted); font-size: 11px; }
+        canvas { display: block; width: 100%; height: 230px; }
+        #prediction-chart { height: 150px; }
+
+        .model-key { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 11px; }
+        .model-key i { display: inline-block; width: 15px; height: 3px; margin-right: 5px; vertical-align: middle; }
+
+        .interpretation {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            border: 1px solid var(--line);
+            background: var(--line);
+        }
+        .interpretation article { padding: 20px; background: var(--surface); }
+        .interpretation .number { color: var(--signal); font-family: Charter, Georgia, serif; font-size: 30px; }
+        .interpretation p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+
+        footer { margin-top: 38px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+        @media (max-width: 1040px) {
+            .transfer-grid { grid-template-columns: repeat(2, 1fr); }
+            .method-strip { grid-template-columns: repeat(3, 1fr); }
+            .method-item:nth-child(3) { border-right: 0; }
+            .method-item:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
+            .claim-grid, .scenario-layout { grid-template-columns: 1fr; }
+            .topology-explorer { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 680px) {
+            .shell { padding: 20px 16px 42px; }
+            header, .thesis { grid-template-columns: 1fr; }
+            .run-meta { text-align: left; }
+            .method-strip, .transfer-grid, .interpretation, .topology-grid, .proof-grid { grid-template-columns: 1fr; }
+            .method-item { border-right: 0; border-bottom: 1px solid var(--line); }
+            .section-head { align-items: start; flex-direction: column; }
+            .section-head p { text-align: left; }
+            .scenario-toolbar { width: 100%; overflow-x: auto; }
+            .scenario-button { flex: 0 0 auto; }
+            .shift-columns { grid-template-columns: 1fr; }
+            canvas { height: 200px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <header>
+            <div>
+                <p class="eyebrow">Brewery PoC / Kanıt Paneli</p>
+                <h1>Ekipman sayısı, tipi ve birimi değişir; proses koşusunun anlamı sabit kalır.</h1>
+            </div>
+            <div class="run-meta"><strong>Tekrarlanabilir yerel deney</strong><span id="generated-at">Sonuç yükleniyor</span></div>
+        </header>
+
+        <div class="thesis">
+            <div class="thesis-copy">
+                <p class="section-kicker">Ana bulgu</p>
+                <p>PoC iki eksende heterojen: <strong>(1)</strong> fermantasyon üç sahada farklı ölçek/birimle koşuyor (1 × 200 HL, 4 × 100 HL °F solenoid, 2 × 150 HL + ortak glikol); <strong>(2)</strong> koşu farklı bir <strong>ekipman tipinde</strong> (conditioning tankı) olgunlaşıyor. Ham asset şemasında eğitilen model saha değişince <strong>çöküyor</strong>; proses sözleşmesi ise ekipman sayısı, tipi ve birimi değişse de anlamını koruyor ve conditioning-özel arızaları — fermentör şemasında hiç olmayan sinyalleri — tek modelle yakalıyor.</p>
+            </div>
+            <div class="verdict">
+                <span>Global A+B / görülmemiş topoloji C</span>
+                <strong id="hero-score">-</strong>
+                <small id="hero-gap">Kalibrasyon ihtiyacı hesaplanıyor</small>
+            </div>
+        </div>
+
+        <div class="method-strip" id="method-strip"></div>
+
+        <section>
+            <div class="section-head">
+                <div><p class="section-kicker">Ana kanıt</p><h2>Aynı algoritma, tek değişken: veri katmanı</h2></div>
+                <p>Ham asset modeli evinde güçlü, farklı ham şemada çöküyor. Aynı OneClassSVM proses sözleşmesiyle sahaları taşıyor.</p>
+            </div>
+            <div class="transfer-grid" id="raw-transfer-grid"></div>
+            <p class="shift-note" id="raw-transfer-shift"></p>
+        </section>
+
+        <section>
+            <div class="section-head">
+                <div><p class="section-kicker">Ekipman topolojisi</p><h2>Bir proses run’ı, iki ekipman tipi, üç fiziksel gerçekleştirme</h2></div>
+                <p>Her koşu fermentörde başlar (mavi) ve farklı bir ekipman tipinde — conditioning tankı (turuncu) — olgunlaşır. Ekipman sayısı, birimi (°C/°F, bar/psi), aktüatör tipi ve mutlak ölçek sahalar arası uyumsuz; proses sözleşmesi ikisini de kapsar.</p>
+            </div>
+            <div class="topology-grid">
+                <article class="topology-card">
+                    <h3>Topoloji A · Monolitik</h3>
+                    <span class="stage-label">Fermantasyon → Conditioning</span>
+                    <div class="equipment-line"><i class="vessel-glyph large"></i><span class="stage-arrow">→</span><i class="brite-glyph"></i></div>
+                    <div class="topology-meta"><span>Ferment 1×200 HL · °C · analog</span><span>Cond 1×200 HL · bar</span></div>
+                </article>
+                <article class="topology-card">
+                    <h3>Topoloji B · Paralel grup</h3>
+                    <span class="stage-label">Fermantasyon → Conditioning</span>
+                    <div class="equipment-line"><i class="vessel-glyph"></i><i class="vessel-glyph"></i><i class="vessel-glyph"></i><i class="vessel-glyph"></i><span class="stage-arrow">→</span><i class="brite-glyph"></i><i class="brite-glyph"></i></div>
+                    <div class="topology-meta"><span>Ferment 4×100 HL · °F · solenoid</span><span>Cond 2×200 HL · psi</span></div>
+                </article>
+                <article class="topology-card">
+                    <h3>Topoloji C · Ortak utility</h3>
+                    <span class="stage-label">Fermantasyon → Conditioning</span>
+                    <div class="equipment-line"><i class="vessel-glyph"></i><i class="vessel-glyph"></i><span class="utility-glyph">Ortak glikol</span><span class="stage-arrow">→</span><i class="brite-glyph"></i></div>
+                    <div class="topology-meta"><span>Ferment 2×150 HL · °C · tahsis yok</span><span>Cond 1×300 HL · bar</span></div>
+                </article>
+            </div>
+            <div class="proof-grid">
+                <div class="proof-item"><span>Ham feature sayıları</span><strong id="topology-raw-counts">-</strong></div>
+                <div class="proof-item"><span>Asset / proses dönüşümü</span><strong id="topology-transform-counts">-</strong></div>
+                <div class="proof-item"><span>Kanonik çıktı eşitliği</span><strong id="topology-contract-equality">-</strong></div>
+                <div class="proof-item"><span>Ortak utility tahsisi</span><strong id="topology-utility-allocation">-</strong></div>
+            </div>
+            <div class="transfer-grid" id="topology-metrics-grid"></div>
+            <div class="topology-explorer">
+                <aside class="topology-controls">
+                    <p class="section-kicker">Run incelemesi</p>
+                    <select id="topology-site-selector" aria-label="Topoloji seçimi">
+                        <option value="Topology_A">A · 1 × 200 HL</option>
+                        <option value="Topology_B">B · 4 × 100 HL</option>
+                        <option value="Topology_C" selected>C · 2 × 150 HL + utility</option>
+                    </select>
+                    <div class="scenario-toolbar" role="group" aria-label="Senaryo seçimi">
+                        <button class="scenario-button topology-scenario-button" data-topology-scenario="HEALTHY" aria-pressed="false">Sağlıklı</button>
+                        <button class="scenario-button topology-scenario-button" data-topology-scenario="OVERHEATING" aria-pressed="true">Soğutma arızası</button>
+                        <button class="scenario-button topology-scenario-button" data-topology-scenario="COLD_CRASH" aria-pressed="false">Aşırı soğutma</button>
+                    </div>
+                    <div id="topology-run-stats"></div>
+                    <p class="scenario-explain" id="topology-run-note"></p>
+                </aside>
+                <div class="topology-charts">
+                    <div class="chart-panel"><div class="chart-title"><h3>Proses run durumu</h3><span>Hacim ağırlıklı ortalama + ekipmanlar arası yayılım</span></div><canvas id="topology-signal-chart"></canvas><div class="model-key"><span><i style="background:#dc8c22"></i>Ortalama sıcaklık</span><span><i style="background:#23425b"></i>Sıcaklık yayılımı</span></div></div>
+                    <div class="chart-panel"><div class="chart-title"><h3>Yerel ve global model kararları</h3><span>1 = anomali</span></div><canvas id="topology-decision-chart"></canvas><div class="model-key"><span><i style="background:#b23a32"></i>Asset-local</span><span><i style="background:#087e6a"></i>Global A+B</span><span><i style="background:#172126"></i>Gerçek durum</span></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-head">
+                <div><p class="section-kicker">Zenginleştirilmiş kanıt</p><h2>Çok-tohum, çok-algoritma, çok-ürün ve soy-zinciri</h2></div>
+                <p>Aynı disiplinle eklenen kollar: ürün × topoloji matrisi, harmonizasyon ablasyonu, kalibrasyon eğrisi, arıza taksonomisi, blend genealogy ve sahiplik maliyeti.</p>
+            </div>
+            <div class="proof-grid" id="enrichment-headline"></div>
+            <div class="claim-grid">
+                <div class="claim-panel">
+                    <h3>Dağılımsal sağlamlık (çok-tohum × algoritma)</h3>
+                    <div id="robustness-table"></div>
+                    <p class="takeaway" id="robustness-note"></p>
+                </div>
+                <div class="claim-panel">
+                    <h3>Harmonizasyon ablasyonu (ham A → B, sıcaklık sinyali)</h3>
+                    <div id="ablation-table"></div>
+                    <p class="takeaway">Her adım kümülatif eklenir; birim çevrimi transferi açan adımdır.</p>
+                </div>
+            </div>
+            <div class="claim-grid" style="margin-top:14px">
+                <div class="claim-panel">
+                    <h3>Arıza taksonomisi (global model, hangi sinyal yakalar)</h3>
+                    <div id="fault-table"></div>
+                </div>
+                <div class="claim-panel">
+                    <h3>Görülmemiş saha few-shot kalibrasyonu (C)</h3>
+                    <div id="calibration-table"></div>
+                    <p class="takeaway" id="genealogy-note"></p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-head">
+                <div><p class="section-kicker">Çoklu ekipman tipi</p><h2>Bir ProcessRun iki farklı ekipman tipini kapsar</h2></div>
+                <p>Koşu fermentörde bitmez: farklı bir ekipman tipinde (conditioning / Brite tankı) olgunlaşır. Bu tankın ölçüm şeması fermentörünkinden ayrıktır ve iki arıza yalnız burada yaşar. Fermentör asset modeli bu arızaları yapısal olarak göremez; ProcessRun tek modelle yakalar.</p>
+            </div>
+            <div class="proof-grid" id="cross-headline"></div>
+            <div class="claim-grid" style="margin-top:14px">
+                <div class="claim-panel">
+                    <h3>Conditioning ProcessRun modeli (tek global model)</h3>
+                    <div id="cross-site-table"></div>
+                    <p class="takeaway" id="cross-note"></p>
+                </div>
+                <div class="claim-panel">
+                    <h3>Conditioning-özel arızalar — fermentör şemasında bu sinyaller yok</h3>
+                    <div id="cross-fault-table"></div>
+                    <p class="takeaway" id="cross-disjoint-note"></p>
+                </div>
+            </div>
+            <div class="topology-explorer" style="margin-top:16px">
+                <aside class="topology-controls">
+                    <p class="section-kicker">Conditioning run incelemesi</p>
+                    <select id="cond-site-selector" aria-label="Conditioning topoloji seçimi">
+                        <option value="Topology_A">A · 1 × 200 HL · bar</option>
+                        <option value="Topology_B" selected>B · 2 × 200 HL · psi</option>
+                        <option value="Topology_C">C · 1 × 300 HL · bar</option>
+                    </select>
+                    <div class="scenario-toolbar" role="group" aria-label="Conditioning senaryo seçimi">
+                        <button class="scenario-button cond-scenario-button" data-cond-scenario="HEALTHY" aria-pressed="false">Sağlıklı</button>
+                        <button class="scenario-button cond-scenario-button" data-cond-scenario="DIACETYL_STALL" aria-pressed="true">Diacetyl stall</button>
+                        <button class="scenario-button cond-scenario-button" data-cond-scenario="PRESSURE_LOSS" aria-pressed="false">Basınç kaybı</button>
+                    </div>
+                    <div id="cond-run-stats"></div>
+                    <p class="scenario-explain" id="cond-run-note"></p>
+                </aside>
+                <div class="topology-charts">
+                    <div class="chart-panel"><div class="chart-title"><h3>Conditioning sinyalleri</h3><span>VDK (diacetyl) ve tank basıncı — fermentörde olmayan sinyaller</span></div><canvas id="cond-signal-chart"></canvas><div class="model-key"><span><i style="background:#dc8c22"></i>VDK (ppb)</span><span><i style="background:#23425b"></i>Basınç (bar)</span></div></div>
+                    <div class="chart-panel"><div class="chart-title"><h3>ProcessRun model kararı</h3><span>1 = anomali · fermentör modeli bu arızayı hiç göremez</span></div><canvas id="cond-decision-chart"></canvas><div class="model-key"><span><i style="background:#087e6a"></i>ProcessRun (conditioning)</span><span><i style="background:#172126"></i>Gerçek durum</span></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-head"><div><p class="section-kicker">White paper çıkarımı</p><h2>Kanıt ne söylüyor, ne söylemiyor?</h2></div></div>
+            <div class="interpretation">
+                <article><div class="number">01</div><h3>Analiz birimi sabittir</h3><p>Bir, iki veya üç fermentör aynı ProcessRun sözleşmesine bağlanır; ortalama koşu durumuyla ekipmanlar arası yayılım birlikte korunur.</p></article>
+                <article><div class="number">02</div><h3>Asset kontrolü adildir</h3><p>Üç özel adaptör de aynı kanonik sayıları üretir. Ayrım dönüşüm yeteneği değil, üç topoloji sözleşmesine karşı tek genel agregatörün sahiplik sınırıdır.</p></article>
+                <article><div class="number">03</div><h3>Görülmemiş topoloji kalibrasyon ister</h3><p>A+B global modeli C’de çalışır, fakat sağlıklı FPR üretim eşiğinin üzerindedir. Ortak sözleşme yerel normal davranışı öğrenme ihtiyacını ortadan kaldırmaz.</p></article>
+                <article><div class="number">04</div><h3>Koşu, tek ekipman tipini aşar</h3><p>ProcessRun fermentör + conditioning tankını kapsar. Ekipman-tipi başına asset satırları ayrık şemaya sahiptir ve tek modele istiflenemez; koşuyu baştan sona tutan tek analitik birim proses sözleşmesidir.</p></article>
+            </div>
+        </section>
+
+        <footer>Kaynak: sabit seed ile yerel fiziksel simülasyon. Eğitim ve test batch’leri ayrıdır; anomalili batch’ler yalnızca değerlendirmede kullanılır.</footer>
+    </main>
+
+    <script src="data/results.js"></script>
+    <script>
+        const COLORS = { ink: '#172126', muted: '#778086', grid: '#dedbd2', asset: '#b23a32', process: '#087e6a', signal: '#dc8c22', navy: '#23425b' };
+        const pct = value => `${(value * 100).toFixed(1)}%`;
+
+        function metricCard(stage, title, metrics, kind, note) {
+            const interval = metrics.confidence_95.macro_f1;
+            return `<article class="transfer-card ${kind}">
+                <span class="stage">${stage}</span><h3>${title}</h3>
+                <div class="score">${pct(metrics.macro_f1)}</div><div class="score-label">macro-F1</div>
+                <div class="interval">%95 batch CI: ${pct(interval.low)}–${pct(interval.high)}</div>
+                <div class="mini-pair"><div>Balanced accuracy<strong>${pct(metrics.balanced_accuracy)}</strong></div><div>Sağlıklı FPR<strong>${pct(metrics.fpr)}</strong></div></div>
+                <p class="takeaway">${note}</p>
+            </article>`;
+        }
+
+        function initSummary() {
+            const topologyGlobal = resultsData.process_centric.global_a_b_model;
+            document.getElementById('generated-at').textContent = new Date(resultsData.generated_at).toLocaleString('tr-TR');
+            document.getElementById('hero-score').textContent = pct(topologyGlobal.Topology_C.macro_f1);
+            document.getElementById('hero-gap').textContent = `C sağlıklı FPR: ${pct(topologyGlobal.Topology_C.fpr)}; topoloji kalibrasyonu gerekli`;
+            document.getElementById('method-strip').innerHTML = [
+                ['Analiz birimi', resultsData.feature_contract.analysis_unit],
+                ['Ekipman tipleri', (resultsData.feature_contract.spans_equipment_types || []).length + ' (fermentör + conditioning)'],
+                ['Saha hacimleri', Object.values(resultsData.contract.site_volumes_hl).map(v => `${v}`).join(' / ') + ' HL'],
+                ['Fiziksel topolojiler', '1 / 4 / 2 fermentör'],
+                ['Algoritma', resultsData.model_contract.algorithm],
+                ['Eğitim topolojileri', 'A + B'],
+                ['Dış kontrol', 'Görülmemiş topoloji C']
+            ].map(item => `<div class="method-item"><span>${item[0]}</span><strong>${item[1]}</strong></div>`).join('');
+            initRawTransfer(resultsData);
+            initTopology(resultsData);
+            initEnrichment(resultsData);
+            initCrossEquipment(resultsData);
+        }
+
+        function initCrossEquipment(data) {
+            const pct1 = v => `${(v * 100).toFixed(1)}%`;
+            const cross = data.cross_equipment;
+            const own = data.ownership_cost;
+            const bySite = cross.conditioning_process_model.by_site;
+            const contract = data.contract.cross_equipment;
+            document.getElementById('cross-headline').innerHTML = [
+                ['Ekipman tipi', `${contract.equipment_types.length} (fermentör + conditioning)`],
+                ['Conditioning A+B→C (görülmemiş)', pct1(bySite.Topology_C.macro_f1)],
+                ['Ham şemalar ayrık', contract.raw_schemas_disjoint ? 'Evet (disjoint)' : 'Hayır'],
+                ['Çok-tip tanım oranı', `${own.multi_type_reuse_ratio}× (${own.asset_definitions_multi_type_now} adaptör → 1)`]
+            ].map(i => `<div class="proof-item"><span>${i[0]}</span><strong>${i[1]}</strong></div>`).join('');
+
+            const siteLabel = { Topology_A: 'A (görülen)', Topology_B: 'B (görülen)', Topology_C: 'C (görülmemiş)' };
+            document.getElementById('cross-site-table').innerHTML =
+                `<table class="mini-table"><thead><tr><th>Saha</th><th>macro-F1</th><th>Sağlıklı FPR</th></tr></thead><tbody>${
+                    ['Topology_A', 'Topology_B', 'Topology_C'].map(s =>
+                        `<tr><td>${siteLabel[s]}</td><td><strong>${pct1(bySite[s].macro_f1)}</strong></td><td style="color:var(--muted)">${pct1(bySite[s].fpr)}</td></tr>`).join('')}</tbody></table>`;
+            document.getElementById('cross-note').textContent =
+                'Aynı algoritma ve holdout; tek global model üç conditioning topolojisinde (farklı tank sayısı, °C/°F, bar/psi) çalışır.';
+
+            const recall = cross.conditioning_only_fault_recall;
+            const signals = cross.fault_carrying_signals;
+            document.getElementById('cross-fault-table').innerHTML =
+                `<table class="mini-table"><thead><tr><th>Arıza</th><th>Taşıyan sinyal</th><th>Recall</th></tr></thead><tbody>${
+                    Object.keys(recall).map(f =>
+                        `<tr><td>${f}</td><td style="color:var(--muted)">${signals[f]}</td><td><strong>${pct1(recall[f])}</strong></td></tr>`).join('')}</tbody></table>`;
+            document.getElementById('cross-disjoint-note').textContent =
+                `Fermentör ölçüm kolonları (${contract.fermenter_measurement_columns.join(', ')}) ile conditioning kolonları (${contract.conditioning_measurement_columns.join(', ')}) ayrık; fermentör modeli VDK/basıncı yapısal olarak göremez.`;
+            updateConditioningView();
+        }
+
+        function initEnrichment(data) {
+            const pct1 = v => `${(v * 100).toFixed(1)}%`;
+            const rob = data.robustness;
+            const delta = rob.data_layer_delta_macro_f1;
+            const gen = data.genealogy;
+            const own = data.ownership_cost;
+            document.getElementById('enrichment-headline').innerHTML = [
+                ['Veri-katmanı kazancı · OCSVM', `+${(delta.OneClassSVM * 100).toFixed(0)} pt`],
+                ['Veri-katmanı kazancı · IForest', `+${(delta.IsolationForest * 100).toFixed(0)} pt`],
+                ['Blend genealogy macro-F1', pct1(gen.metrics.macro_f1)],
+                ['Tanım tekrar oranı', `${own.definition_reuse_ratio}× (N adaptör → 1)`]
+            ].map(i => `<div class="proof-item"><span>${i[0]}</span><strong>${i[1]}</strong></div>`).join('');
+
+            // Robustness: algo x arm mean±std macro-F1
+            const armLabel = { raw_asset_A_to_B: 'Ham A→B', process_global_to_B: 'Proses A+B→B', process_global_to_C: 'Proses →C' };
+            let rows = rob.algorithms.map(algo => {
+                const cells = rob.arms.map(arm => {
+                    const m = rob.summary[algo][arm].macro_f1;
+                    return `<td>${(m.mean * 100).toFixed(1)}<span style="color:var(--muted)">±${(m.std * 100).toFixed(1)}</span></td>`;
+                }).join('');
+                return `<tr><td><strong>${algo}</strong></td>${cells}</tr>`;
+            }).join('');
+            document.getElementById('robustness-table').innerHTML =
+                `<table class="mini-table"><thead><tr><th>Algoritma</th>${rob.arms.map(a => `<th>${armLabel[a]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+            document.getElementById('robustness-note').textContent =
+                `${rob.seeds.length} tohum × ${rob.algorithms.length} algoritma; ham kol her algoritmada çöker, proses her algoritmada üstündür (macro-F1 %).`;
+
+            // Ablation
+            const steps = data.ablation.steps;
+            document.getElementById('ablation-table').innerHTML =
+                `<table class="mini-table"><tbody>${Object.entries(steps).map(([k, v]) =>
+                    `<tr><td>${k}</td><td><strong>${pct1(v.macro_f1)}</strong></td><td style="color:var(--muted)">FPR ${pct1(v.fpr)}</td></tr>`).join('')}</tbody></table>`;
+
+            // Fault taxonomy
+            const fx = data.fault_taxonomy;
+            document.getElementById('fault-table').innerHTML =
+                `<table class="mini-table"><thead><tr><th>Arıza</th><th>Taşıyan sinyal</th><th>Recall</th></tr></thead><tbody>${
+                    Object.entries(fx).map(([fault, v]) =>
+                        `<tr><td>${fault}</td><td style="color:var(--muted)">${v.carrying_signal}</td><td><strong>${pct1(v.recall)}</strong></td></tr>`).join('')}</tbody></table>`;
+
+            // Calibration
+            const curve = data.calibration.curve;
+            document.getElementById('calibration-table').innerHTML =
+                `<table class="mini-table"><thead><tr><th>k (C healthy batch)</th><th>FPR</th><th>macro-F1</th></tr></thead><tbody>${
+                    curve.map(c => `<tr><td>${c.k_healthy_c_batches}</td><td><strong>${pct1(c.fpr)}</strong></td><td>${pct1(c.macro_f1)}</td></tr>`).join('')}</tbody></table>`;
+            document.getElementById('genealogy-note').textContent =
+                `Blend genealogy: ${gen.blend_lots} lot, macro-F1 ${pct1(gen.metrics.macro_f1)} — varlık hiyerarşisinin ifade edemediği çok-bire ilişki run düzeyinde tespit edilir.`;
+        }
+
+        function initRawTransfer(topology) {
+            const raw = topology.asset_centric.raw_transfer;
+            const globalB = topology.process_centric.global_a_b_model.Topology_B;
+            const shift = raw.distribution_shift;
+            document.getElementById('raw-transfer-grid').innerHTML = [
+                metricCard('Ham asset · ev sahası', 'A modeli → A (ham °C)', raw.a_on_a_raw, 'asset', 'Kendi ham şemasında model güçlü: birim ve ölçek eğitimle aynı.'),
+                metricCard('Ham asset · saha transferi', 'A modeli → B (ham °F)', raw.a_on_b_raw, 'asset', 'Aynı model naif kolon hizasıyla B ham şemasına uygulanınca çöküyor: her şeyi anomali işaretliyor.'),
+                metricCard('Proses sözleşmesi', 'A+B modeli → B (kanonik)', globalB, 'process', 'Aynı algoritma; sadece veri katmanı intensive proses sözleşmesine dönüyor.')
+            ].join('');
+            document.getElementById('raw-transfer-shift').textContent =
+                `Dağılım kayması: eğitim ${shift.train_temp_mean.toFixed(1)} ${shift.train_temp_unit}° / ${shift.train_actuator_type}, `
+                + `test ${shift.test_temp_mean.toFixed(1)} ${shift.test_temp_unit}° / ${shift.test_actuator_type}. `
+                + `Ham soğutma ölçeği ${shift.train_cooling_scale.toFixed(1)} → ${shift.test_cooling_scale.toFixed(1)} (hacimle büyüyor). `
+                + 'Proses sözleşmesi bu birim ve ölçek farkını intensive feature\'larla nötrler.';
+        }
+
+        function initTopology(topology) {
+            const contract = topology.contract;
+            const local = topology.asset_centric.local_models;
+            const single = topology.process_centric.single_topology_a_model;
+            const global = topology.process_centric.global_a_b_model;
+            const equalityCount = Object.values(contract.canonical_outputs_numerically_equal).filter(Boolean).length;
+            document.getElementById('topology-raw-counts').textContent = Object.values(contract.raw_feature_counts).join(' / ');
+            document.getElementById('topology-transform-counts').textContent = `${contract.asset_specific_adapter_count} adaptör / ${contract.generic_process_aggregator_count} agregatör`;
+            document.getElementById('topology-contract-equality').textContent = `${equalityCount}/3 sayısal eşit`;
+            document.getElementById('topology-utility-allocation').textContent = contract.shared_utility_allocation_available ? 'Mevcut' : 'C için mümkün değil';
+            document.getElementById('topology-metrics-grid').innerHTML = [
+                metricCard('Asset-local', 'A · 1×200 HL', local.Topology_A, 'asset', 'Tek monolitik topoloji için ayrı model.'),
+                metricCard('Asset-local', 'B · 4×100 HL', local.Topology_B, 'asset', 'Paralel grup için ayrı adaptör ve model.'),
+                metricCard('Asset-local', 'C · 2×150 HL', local.Topology_C, 'asset', 'Ortak utility topolojisi için ayrı model.'),
+                metricCard('Topoloji transferi', 'A-only model → B', single.Topology_B, '', 'Ortak alan adları tek başına paralel topolojiyi öğretmiyor.'),
+                metricCard('Global proses', 'A+B model → B', global.Topology_B, 'process', 'Monolitik ve paralel normal davranış tek modelde öğreniliyor.'),
+                metricCard('Unseen topoloji', 'A+B model → C', global.Topology_C, '', 'Ortak utility ile çalışıyor; FPR yerel kalibrasyon gerektiriyor.')
+            ].join('');
+            updateTopologyView();
+        }
+
+        function setupCanvas(canvas) {
+            const ratio = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = Math.max(1, Math.round(rect.width * ratio));
+            canvas.height = Math.max(1, Math.round(rect.height * ratio));
+            const context = canvas.getContext('2d');
+            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+            return { context, width: rect.width, height: rect.height };
+        }
+
+        function drawLine(context, values, xFor, yFor, color, width = 2) {
+            context.beginPath();
+            values.forEach((value, index) => index ? context.lineTo(xFor(index), yFor(value)) : context.moveTo(xFor(index), yFor(value)));
+            context.strokeStyle = color;
+            context.lineWidth = width;
+            context.stroke();
+        }
+
+        function drawTopologySignalChart(data) {
+            const { context, width, height } = setupCanvas(document.getElementById('topology-signal-chart'));
+            const pad = { left: 45, right: 48, top: 10, bottom: 28 };
+            const innerW = width - pad.left - pad.right;
+            const innerH = height - pad.top - pad.bottom;
+            const xFor = index => pad.left + index / (data.elapsed_hours.length - 1) * innerW;
+            const meanMin = Math.floor(Math.min(...data.temp_mean_c) - 1);
+            const meanMax = Math.ceil(Math.max(...data.temp_mean_c) + 1);
+            const spreadMax = Math.max(1, Math.ceil(Math.max(...data.temp_spread_c) + 1));
+            const meanY = value => pad.top + (meanMax - value) / (meanMax - meanMin) * innerH;
+            const spreadY = value => pad.top + (spreadMax - value) / spreadMax * innerH;
+            context.font = '11px Avenir Next'; context.fillStyle = COLORS.muted; context.strokeStyle = COLORS.grid;
+            for (let tick = 0; tick <= 4; tick++) {
+                const y = pad.top + tick / 4 * innerH;
+                context.beginPath(); context.moveTo(pad.left, y); context.lineTo(width - pad.right, y); context.stroke();
+                context.fillText((meanMax - tick / 4 * (meanMax - meanMin)).toFixed(0) + '°', 7, y + 4);
+                context.fillText((spreadMax - tick / 4 * spreadMax).toFixed(0) + 'Δ', width - 38, y + 4);
+            }
+            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} sa`, pad.left + hour / 168 * innerW - 10, height - 7));
+            const injectionIndex = data.ground_truth.findIndex(value => value === 1);
+            if (injectionIndex >= 0) {
+                const x = xFor(injectionIndex); context.strokeStyle = COLORS.asset; context.setLineDash([4, 4]);
+                context.beginPath(); context.moveTo(x, pad.top); context.lineTo(x, height - pad.bottom); context.stroke(); context.setLineDash([]);
+            }
+            drawLine(context, data.temp_mean_c, xFor, meanY, COLORS.signal, 2.2);
+            drawLine(context, data.temp_spread_c, xFor, spreadY, COLORS.navy, 2.2);
+        }
+
+        function drawTopologyDecisionChart(data) {
+            const { context, width, height } = setupCanvas(document.getElementById('topology-decision-chart'));
+            const pad = { left: 82, right: 12, top: 7, bottom: 22 };
+            const innerW = width - pad.left - pad.right;
+            const rows = [
+                ['Gerçek', data.ground_truth, COLORS.ink],
+                ['Asset-local', data.asset_local_prediction, COLORS.asset],
+                ['Global A+B', data.global_prediction, COLORS.process]
+            ];
+            const rowHeight = (height - pad.top - pad.bottom) / rows.length;
+            context.font = '11px Avenir Next';
+            rows.forEach((row, rowIndex) => {
+                const y = pad.top + rowIndex * rowHeight;
+                context.fillStyle = COLORS.muted; context.fillText(row[0], 1, y + rowHeight * 0.65);
+                context.fillStyle = '#e7e4db'; context.fillRect(pad.left, y + 4, innerW, rowHeight - 8);
+                const stepWidth = innerW / row[1].length;
+                context.fillStyle = row[2];
+                row[1].forEach((value, index) => { if (value) context.fillRect(pad.left + index * stepWidth, y + 4, Math.max(1, stepWidth), rowHeight - 8); });
+            });
+            context.fillStyle = COLORS.muted;
+            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} sa`, pad.left + hour / 168 * innerW - 10, height - 4));
+        }
+
+        function updateTopologyView() {
+            if (!resultsData.contract) return;
+            const siteId = document.getElementById('topology-site-selector').value;
+            const active = document.querySelector('.topology-scenario-button[aria-pressed="true"]');
+            const scenario = active ? active.dataset.topologyScenario : 'OVERHEATING';
+            const topology = resultsData;
+            const data = topology.series[siteId][scenario];
+            const local = topology.asset_centric.local_models[siteId];
+            const global = topology.process_centric.global_a_b_model[siteId];
+            document.getElementById('topology-run-stats').innerHTML = [
+                ['Asset-local macro-F1', pct(local.macro_f1)],
+                ['Global model macro-F1', pct(global.macro_f1)],
+                ['Global sağlıklı FPR', pct(global.fpr)]
+            ].map(item => `<div class="scenario-stat"><span>${item[0]}</span><strong>${item[1]}</strong></div>`).join('');
+            const shared = siteId === 'Topology_C';
+            document.getElementById('topology-run-note').textContent = shared
+                ? 'Ortak glikol etkisi proses run düzeyinde karşılaştırılır; tank bazında tahsis edilmediği için veri uydurulmaz.'
+                : 'Sıcaklık ortalaması lot durumunu, yayılım ise ekipmanlar arası dengesizliği temsil eder.';
+            drawTopologySignalChart(data);
+            drawTopologyDecisionChart(data);
+        }
+
+        function drawConditioningSignalChart(data) {
+            const { context, width, height } = setupCanvas(document.getElementById('cond-signal-chart'));
+            const pad = { left: 48, right: 50, top: 10, bottom: 28 };
+            const innerW = width - pad.left - pad.right;
+            const innerH = height - pad.top - pad.bottom;
+            const xFor = index => pad.left + index / (data.elapsed_hours.length - 1) * innerW;
+            const vdkMax = Math.max(20, Math.ceil(Math.max(...data.diacetyl_ppb_mean) / 20 + 1) * 20);
+            const presMax = Math.max(1.5, Math.ceil(Math.max(...data.pressure_mean_bar) + 0.3));
+            const vdkY = value => pad.top + (vdkMax - value) / vdkMax * innerH;
+            const presY = value => pad.top + (presMax - value) / presMax * innerH;
+            context.font = '11px Avenir Next'; context.fillStyle = COLORS.muted; context.strokeStyle = COLORS.grid;
+            for (let tick = 0; tick <= 4; tick++) {
+                const y = pad.top + tick / 4 * innerH;
+                context.beginPath(); context.moveTo(pad.left, y); context.lineTo(width - pad.right, y); context.stroke();
+                context.fillText((vdkMax - tick / 4 * vdkMax).toFixed(0), 7, y + 4);
+                context.fillText((presMax - tick / 4 * presMax).toFixed(1), width - 42, y + 4);
+            }
+            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} sa`, pad.left + hour / 168 * innerW - 10, height - 7));
+            const injectionIndex = data.ground_truth.findIndex(value => value === 1);
+            if (injectionIndex >= 0) {
+                const x = xFor(injectionIndex); context.strokeStyle = COLORS.asset; context.setLineDash([4, 4]);
+                context.beginPath(); context.moveTo(x, pad.top); context.lineTo(x, height - pad.bottom); context.stroke(); context.setLineDash([]);
+            }
+            drawLine(context, data.diacetyl_ppb_mean, xFor, vdkY, COLORS.signal, 2.2);
+            drawLine(context, data.pressure_mean_bar, xFor, presY, COLORS.navy, 2.2);
+        }
+
+        function drawConditioningDecisionChart(data) {
+            const { context, width, height } = setupCanvas(document.getElementById('cond-decision-chart'));
+            const pad = { left: 108, right: 12, top: 7, bottom: 22 };
+            const innerW = width - pad.left - pad.right;
+            const rows = [
+                ['Gerçek', data.ground_truth, COLORS.ink],
+                ['ProcessRun', data.global_prediction, COLORS.process]
+            ];
+            const rowHeight = (height - pad.top - pad.bottom) / rows.length;
+            context.font = '11px Avenir Next';
+            rows.forEach((row, rowIndex) => {
+                const y = pad.top + rowIndex * rowHeight;
+                context.fillStyle = COLORS.muted; context.fillText(row[0], 1, y + rowHeight * 0.6);
+                context.fillStyle = '#e7e4db'; context.fillRect(pad.left, y + 4, innerW, rowHeight - 8);
+                const stepWidth = innerW / row[1].length;
+                context.fillStyle = row[2];
+                row[1].forEach((value, index) => { if (value) context.fillRect(pad.left + index * stepWidth, y + 4, Math.max(1, stepWidth), rowHeight - 8); });
+            });
+            context.fillStyle = COLORS.muted;
+            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} sa`, pad.left + hour / 168 * innerW - 10, height - 4));
+        }
+
+        function updateConditioningView() {
+            if (typeof resultsData === 'undefined' || !resultsData.cross_equipment) return;
+            const cross = resultsData.cross_equipment;
+            if (!cross.series) return;
+            const siteId = document.getElementById('cond-site-selector').value;
+            const active = document.querySelector('.cond-scenario-button[aria-pressed="true"]');
+            const scenario = active ? active.dataset.condScenario : 'DIACETYL_STALL';
+            const data = (cross.series[siteId] || {})[scenario];
+            const site = cross.conditioning_process_model.by_site[siteId];
+            const noteMap = {
+                HEALTHY: 'Sağlıklı olgunlaşma: VDK hedefe iner, basınç setpoint\'te tutulur; model temiz.',
+                DIACETYL_STALL: 'VDK düşmüyor (rest başarısız). Sinyal yalnız diacetyl\'de; fermentör şemasında VDK yok.',
+                PRESSURE_LOSS: 'Tank basıncı sızıyor; karbonasyon setpoint\'e ulaşamıyor. Sinyal yalnız basınçta.'
+            };
+            document.getElementById('cond-run-stats').innerHTML = [
+                ['ProcessRun macro-F1', pct(site.macro_f1)],
+                ['Sağlıklı FPR', pct(site.fpr)],
+                ['Fermentör görebilir mi?', 'Hayır (disjoint)']
+            ].map(item => `<div class="scenario-stat"><span>${item[0]}</span><strong>${item[1]}</strong></div>`).join('');
+            document.getElementById('cond-run-note').textContent = noteMap[scenario] || '';
+            if (!data) return;
+            drawConditioningSignalChart(data);
+            drawConditioningDecisionChart(data);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof resultsData === 'undefined') {
+                document.body.innerHTML = '<main class="shell"><h1>Sonuç verisi bulunamadı</h1><p>simulator.py, schemas.py ve analyzer.py çalıştırılmalıdır.</p></main>';
+                return;
+            }
+            initSummary();
+            document.getElementById('topology-site-selector').addEventListener('change', updateTopologyView);
+            document.querySelectorAll('.topology-scenario-button').forEach(button => button.addEventListener('click', () => {
+                document.querySelectorAll('.topology-scenario-button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+                updateTopologyView();
+            }));
+            document.getElementById('cond-site-selector').addEventListener('change', updateConditioningView);
+            document.querySelectorAll('.cond-scenario-button').forEach(button => button.addEventListener('click', () => {
+                document.querySelectorAll('.cond-scenario-button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+                updateConditioningView();
+            }));
+            let resizeTimer;
+            window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => {
+                updateTopologyView();
+                updateConditioningView();
+            }, 100); });
+        });
+    </script>
+</body>
+</html>

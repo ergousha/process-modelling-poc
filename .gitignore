@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# OS
+.DS_Store
+
+# Generated simulation data (regenerate via simulator.py, topology.py, analyzer.py — SEED=42)
+data/*.csv
+!data/asset_registry_raw.csv
+!data/curated_engineering_attributes.csv
+!data/topology_blend_genealogy.csv

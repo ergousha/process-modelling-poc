@@ -1,0 +1,8 @@
+equipment_id,capacity_hl,temp_unit,thermal_mass,cooling_capacity,actuator_type
+Topology_A_FV_1,200.0,C,200.0,0.15,analog
+Topology_B_FV_1,100.0,F,112.00000000000001,0.08,solenoid
+Topology_B_FV_2,100.0,F,112.00000000000001,0.08,solenoid
+Topology_B_FV_3,100.0,F,112.00000000000001,0.08,solenoid
+Topology_B_FV_4,100.0,F,112.00000000000001,0.08,solenoid
+Topology_C_FV_1,150.0,C,164.0625,0.11,analog
+Topology_C_FV_2,150.0,C,164.0625,0.11,analog
