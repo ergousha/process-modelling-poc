@@ -1,5 +1,8 @@
 # Brewery PoC: From Equipment Topology to Process Run
 
+> [!NOTE]
+> Read the accompanying Medium essay for a general audience: [Modeling the Factory: Why Processes Trump Assets](https://medium.com/@erginakin/modeling-the-factory-why-processes-trumps-assets-692369abde49).
+
 This PoC models beer production with a **heterogeneous experiment on two axes** and tests a single architectural hypothesis: when there is a **process run** (`ProcessRun`) independent of the analytical unit equipment, does anomaly detection remain consistent even if the equipment changes?
 
 Two axes of heterogeneity:
