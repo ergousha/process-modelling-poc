@@ -143,10 +143,10 @@ def predict(model_bundle, df, features):
 def topology_features():
     """Product-relative, topology-neutral feature contract (covers all fault signals)."""
     return [
-        "temp_setpoint_error_c",   # sıcaklık arızaları (ürün-göreli)
-        "process_temp_spread_c",   # ekipmanlar arası ayrışma
-        "intra_vessel_spread_c",   # vessel-içi (SENSOR_DRIFT)
-        "gravity_attenuation",     # ürün-normalize fermantasyon ilerlemesi
+        "temp_setpoint_error_c",   # temperature faults (product-relative)
+        "process_temp_spread_c",   # spread between equipment
+        "intra_vessel_spread_c",   # intra-vessel (SENSOR_DRIFT)
+        "gravity_attenuation",     # product-normalized fermentation progress
         "gravity_spread",
         "gravity_drop_2h",         # STUCK_FERMENTATION
         "cooling_intensity_c_per_min",
@@ -259,7 +259,7 @@ def run_cross_equipment_experiment():
                 "global_prediction": [int(v) for v in prediction[positions]],
             }
 
-    # Yapısal körlük: conditioning arıza sinyalleri fermentör şemasında YOK
+    # Structural blindness: conditioning fault signals do NOT exist in the fermenter schema
     fermenter_columns = set(pd.read_csv("data/topology_asset_raw_features.csv").columns)
     carrying_signals = {
         fault: meta["signal"]
@@ -450,7 +450,7 @@ def run_topology_experiment():
                 "global_prediction": [int(value) for value in global_prediction[positions]],
             }
 
-    # --- Faz 2/3 zenginleştirmeleri ---
+    # --- Phase 2/3 enrichments ---
     product_matrix = run_product_matrix(process, global_model, features)
     ablation = run_ablation(add_raw_features(pd.read_csv("data/topology_asset_raw_features.csv")), process)
     calibration = run_calibration(process, features)
@@ -601,7 +601,7 @@ def run_ablation(raw_features, process):
         metrics = calculate_metrics(y_true, prediction)
         steps[name] = {"macro_f1": metrics["macro_f1"], "fpr": metrics["fpr"]}
 
-    # Kümülatif sonucun tepe noktası: tam kanonik proses sözleşmesi
+    # Peak of cumulative result: full canonical process contract
     p_features = topology_features()
     p_train = process[(process["site_id"] == "Topology_A") & training_mask(process)]
     p_test = process[

@@ -1,5 +1,5 @@
 const resultsData = {
-  "generated_at": "2026-07-16T16:04:07.739989+00:00",
+  "generated_at": "2026-07-20T19:13:48.259698+00:00",
   "contract": {
     "site_volumes_hl": {
       "Topology_A": 200.0,
@@ -1659,25 +1659,25 @@ const resultsData = {
       "carrying_signal": "temperature",
       "recall": 0.9893767705382436,
       "f1": 0.9912488174077578,
-      "description": "So\u011futma vanas\u0131 kapal\u0131 tak\u0131l\u0131 kald\u0131, maya a\u015f\u0131r\u0131 \u0131s\u0131nd\u0131 ve \u00f6ld\u00fc."
+      "description": "Cooling valve stuck closed, yeast overheated and died."
     },
     "COLD_CRASH": {
       "carrying_signal": "temperature",
       "recall": 0.9964589235127479,
       "f1": 0.9909613804437141,
-      "description": "So\u011futma vanas\u0131 %100 a\u00e7\u0131k tak\u0131l\u0131 kald\u0131, s\u0131cakl\u0131k d\u00fc\u015ft\u00fc, maya uykuya ge\u00e7ti."
+      "description": "Cooling valve stuck 100% open, temperature dropped, yeast went dormant."
     },
     "STUCK_FERMENTATION": {
       "carrying_signal": "gravity",
       "recall": 0.8590651558073654,
       "f1": 0.9175491679273827,
-      "description": "Maya aktivitesi durdu; s\u0131cakl\u0131k kontrol alt\u0131nda ama gravity d\u00fc\u015fm\u00fcyor."
+      "description": "Yeast activity stopped; temperature under control but gravity does not drop."
     },
     "SENSOR_DRIFT": {
       "carrying_signal": "intra_vessel_spread",
       "recall": 0.9931539187913125,
       "f1": 0.9861697140178153,
-      "description": "Tek bir s\u0131cakl\u0131k \u00f6l\u00e7\u00fcm noktas\u0131 kay\u0131yor; vessel ortalamas\u0131 normal, spread bozuluyor."
+      "description": "Single temperature measurement point drifting; vessel average normal, spread degrades."
     }
   },
   "robustness": {

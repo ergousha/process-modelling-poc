@@ -13,7 +13,7 @@ from simulator import simulate_batch, simulate_conditioning_batch
 
 CLASSES = config.ANOMALY_CLASSES
 SITE_ORDER = ["Topology_A", "Topology_B", "Topology_C"]
-TRAIN_BATCHES_PER_CLASS = 7  # ilk 7 batch train (yalnız healthy kullanılır), 7-9 test
+TRAIN_BATCHES_PER_CLASS = 7  # first 7 batches train (only healthy is used), 7-9 test
 TEMPLATE_CONFIGS = {
     "A": config.TANK_A_CONFIG,
     "B": config.TANK_B_CONFIG,
@@ -234,7 +234,7 @@ def generate_topology_dataset():
     utility.to_csv("data/topology_utility_observations.csv", index=False)
     _emit_registry_and_curated_attributes()
 
-    # İkinci ekipman tipi: conditioning (olgunlaştırma) aşaması
+    # Second equipment type: conditioning (maturation) phase
     cond_equipment, cond_raw_by_site = _build_conditioning_frames(
         config.SEED, config.NUM_BATCHES_PER_CLASS
     )
@@ -243,9 +243,9 @@ def generate_topology_dataset():
     cond_equipment.to_csv("data/conditioning_equipment_observations.csv", index=False)
 
     print(
-        "Topoloji ham verileri üretildi: 1x200, 4x100 ve 2x150 + ortak utility; "
-        f"{len(config.PRODUCT_IDS)} ürün x {len(CLASSES)} arıza sınıfı; "
-        f"+ conditioning aşaması ({len(config.CONDITIONING_CLASSES)} sınıf)"
+        "Topology raw data generated: 1x200, 4x100 and 2x150 + shared utility; "
+        f"{len(config.PRODUCT_IDS)} products x {len(CLASSES)} fault classes; "
+        f"+ conditioning phase ({len(config.CONDITIONING_CLASSES)} classes)"
     )
 
 
@@ -524,7 +524,7 @@ def run_topology_harmonization():
     genealogy = build_blend_genealogy(process)
     genealogy.to_csv("data/topology_blend_genealogy.csv", index=False)
 
-    # İkinci ekipman tipi: conditioning run-seviyesi sözleşmesi + dürüst ham katman
+    # Second equipment type: conditioning run-level contract + honest raw layer
     cond_equipment = pd.read_csv("data/conditioning_equipment_observations.csv")
     conditioning = aggregate_conditioning_contract(cond_equipment)
     conditioning.to_csv("data/conditioning_process_contract.csv", index=False)
@@ -622,7 +622,7 @@ def run_topology_harmonization():
     }
     with open("data/topology_contract_manifest.json", "w", encoding="utf-8") as file:
         json.dump(manifest, file, indent=2)
-    print("Proses sözleşmesi, asset-adapter, genealogy ve küratör kontrolü oluşturuldu")
+    print("Process contract, asset-adapter, genealogy, and curator controls created")
 
 
 def build_blend_genealogy(process):
@@ -652,7 +652,7 @@ def build_blend_genealogy(process):
         if not healthy:
             continue
         anomalous = test_runs[test_runs["anomaly_class"] != "HEALTHY"]
-        # Pozitif blend lotları: bir anomalili + bir sağlıklı run
+        # Positive blend lots: one anomalous + one healthy run
         for position, (_, run) in enumerate(anomalous.iterrows()):
             partner = healthy[position % len(healthy)]
             blend_lot_id = f"BLEND_{product_id}_{blend_index:02d}"
@@ -669,7 +669,7 @@ def build_blend_genealogy(process):
                         "blend_truth_anomaly": 1,
                     }
                 )
-        # Negatif blend lotları: iki sağlıklı run
+        # Negative blend lots: two healthy runs
         for position in range(0, len(healthy) - 1, 2):
             blend_lot_id = f"BLEND_{product_id}_{blend_index:02d}"
             blend_index += 1
@@ -689,12 +689,11 @@ def build_blend_genealogy(process):
 
 
 # ---------------------------------------------------------------------------
-# İKİNCİ EKİPMAN TİPİ — CONDITIONING (OLGUNLAŞTIRMA) AŞAMASI
-# ProcessRun fermantasyondan sonra farklı bir ekipman tipinde (Brite tankı)
-# devam eder. Bu ekipmanın ölçüm şeması fermentörünkinden ayrıktır (disjoint):
-# sıcaklık + basınç + diacetyl. Aşağıdaki fonksiyonlar bu aşamanın kaynak
-# kayıtlarını, kanonik run-seviyesi sözleşmesini ve dürüst ham asset katmanını
-# üretir.
+# SECOND EQUIPMENT TYPE — CONDITIONING (MATURATION) PHASE
+# ProcessRun continues in a different equipment type (Brite tank) after fermentation.
+# The measurement schema of this equipment is disjoint from the fermenter's:
+# temperature + pressure + diacetyl. The following functions generate this phase's
+# source records, canonical run-level contract, and honest raw asset layer.
 # ---------------------------------------------------------------------------
 CONDITIONING_MEASUREMENT_COLUMNS = [
     "cond_temp_value",

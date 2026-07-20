@@ -1,7 +1,7 @@
 # simulator.py
 """
-Brewery PoC - Fiziksel ve Kimyasal Fermantasyon Simülatörü
-Bira fermantasyon kinetiğini, tank ısı dengelerini ve kontrol döngülerini simüle eder.
+Brewery PoC - Physical and Chemical Fermentation Simulator
+Simulates beer fermentation kinetics, tank heat balances, and control loops.
 """
 
 import os
@@ -10,7 +10,7 @@ import pandas as pd
 from datetime import datetime, timedelta
 import config
 
-# Tekrarlanabilirlik için seed ayarlama
+# Seed adjustment for reproducibility
 np.random.seed(config.SEED)
 
 def simulate_batch(tank_config, product, anomaly_type, batch_id, seed=None):
@@ -21,7 +21,7 @@ def simulate_batch(tank_config, product, anomaly_type, batch_id, seed=None):
     """
     base_seed = config.SEED if seed is None else seed
     rng = np.random.default_rng(base_seed + tank_config["seed_offset"] + batch_id)
-    dt = config.SAMPLE_INTERVAL_MINUTES  # dakika cinsinden zaman adımı
+    dt = config.SAMPLE_INTERVAL_MINUTES  # time step in minutes
     steps = config.TOTAL_STEPS
 
     original_gravity = product["original_gravity"]
@@ -39,25 +39,25 @@ def simulate_batch(tank_config, product, anomaly_type, batch_id, seed=None):
     temp_sensor_bias = rng.normal(0, config.TEMP_SENSOR_BIAS_STD_C)
     gravity_sensor_bias = rng.normal(0, config.GRAVITY_SENSOR_BIAS_STD)
 
-    # Vessel-içi sıcaklık noktaları için sabit katmanlaşma ofsetleri
+    # Fixed stratification offsets for intra-vessel temperature points
     n_points = config.TEMP_SENSOR_POINTS_PER_VESSEL
     point_offsets = rng.normal(0, config.ZONE_OFFSET_STD_C, size=n_points)
-    drift_point = int(rng.integers(0, n_points))  # SENSOR_DRIFT hangi noktayı vurur
+    drift_point = int(rng.integers(0, n_points))  # which point SENSOR_DRIFT strikes
 
-    # Başlangıç Durumları
+    # Initial States
     gravity = batch_original_gravity
     last_gravity = gravity
     temp_c = product["pitch_temp_c"] + rng.normal(0, config.INITIAL_TEMP_BATCH_STD_C)
     yeast_health = 1.0
     integral_error = 0.0
     last_error = 0.0
-    cooling_on = False  # Solenoid için durum değişkeni
+    cooling_on = False  # state variable for solenoid
 
-    # Sonuçları saklama dizileri
+    # Result storage arrays
     timestamps = []
     gravities = []
-    repr_temps_c = []       # temsili (median) sıcaklık, °C
-    spread_temps_c = []     # vessel-içi max-min, °C
+    repr_temps_c = []       # representative (median) temp, °C
+    spread_temps_c = []     # intra-vessel max-min, °C
     actuator_vals = []
 
     start_time = datetime(2026, 7, 1) + timedelta(days=batch_id * 10)
@@ -68,18 +68,18 @@ def simulate_batch(tank_config, product, anomaly_type, batch_id, seed=None):
 
         is_anomaly_active = (step >= config.ANOMALY_START_STEP) and (anomaly_type != "HEALTHY")
 
-        # 1. Maya Kinetiği ve Sıcaklık Etkisi
+        # 1. Yeast Kinetics and Temperature Impact
         temp_factor = np.exp(-((temp_c - ideal_temp_c) ** 2) / (2 * (4.0 ** 2)))
 
-        # Yüksek sıcaklık mayayı öldürür
+        # High temperature kills yeast
         if temp_c > 32.0:
             death_rate = 0.0002 * (temp_c - 32.0) * dt
             yeast_health = max(0.0, yeast_health - death_rate)
 
-        # STUCK_FERMENTATION: maya aktivitesi durur (sıcaklık normal kalır)
+        # STUCK_FERMENTATION: yeast activity stops (temperature remains normal)
         fermentation_blocked = is_anomaly_active and anomaly_type == "STUCK_FERMENTATION"
 
-        # 2. Şeker/Yoğunluk (Gravity) Azalışı
+        # 2. Sugar/Gravity Decrease
         if gravity > final_gravity and yeast_health > 0.05 and not fermentation_blocked:
             decay = (
                 config.BASE_ATTENUATION_RATE
@@ -94,13 +94,13 @@ def simulate_batch(tank_config, product, anomaly_type, batch_id, seed=None):
 
         gravities.append(gravity + gravity_sensor_bias + rng.normal(0, config.GRAVITY_NOISE_STD))
 
-        # 3. Termal Denge
+        # 3. Thermal Balance
         gravity_drop_rate = max(0.0, (last_gravity - gravity) / dt)
         last_gravity = gravity
         q_ferm = 3000.0 * gravity_drop_rate
         q_ambient = tank_config["ambient_heat_transfer"] * (ambient_temp_c - temp_c)
 
-        # Kontrolör ve Aktüatör Modellemesi
+        # Controller and Actuator Modeling
         actuator_val = 0.0
         if is_anomaly_active and anomaly_type == "OVERHEATING":
             actuator_val = 0.0
@@ -140,14 +140,14 @@ def simulate_batch(tank_config, product, anomaly_type, batch_id, seed=None):
         dT_dt = (q_ferm + q_ambient - q_cooling) / (tank_config["thermal_mass"] / 100.0)
         temp_c += dT_dt * dt
 
-        # Vessel-içi çok-noktalı ölçüm
+        # Intra-vessel multi-point measurement
         points = temp_c + point_offsets + temp_sensor_bias
         points = points + rng.normal(0, config.TEMP_NOISE_STD_C, size=n_points)
         if is_anomaly_active and anomaly_type == "SENSOR_DRIFT":
             elapsed_h = (step - config.ANOMALY_START_STEP) * dt / 60.0
             points[drift_point] += config.SENSOR_DRIFT_C_PER_HOUR * elapsed_h
 
-        repr_temps_c.append(float(np.median(points)))       # tek kayan sensöre dayanıklı
+        repr_temps_c.append(float(np.median(points)))       # robust to single drifting sensor
         spread_temps_c.append(float(points.max() - points.min()))
         actuator_vals.append(actuator_val)
 
@@ -215,25 +215,25 @@ def simulate_conditioning_batch(tank_config, product, anomaly_type, batch_id, se
         timestamps.append(current_time)
         is_anomaly_active = (step >= config.ANOMALY_START_STEP) and (anomaly_type != "HEALTHY")
 
-        # Sıcaklık: soğuk olgunlaştırma setpoint'ine birinci mertebe yaklaşım
+        # Temperature: first-order approach to cold maturation setpoint
         temp_c += (cond_temp_target - temp_c) * (config.COOLDOWN_RATE_C_PER_MIN * dt)
 
-        # Diacetyl (VDK) azalışı: hedefe birinci mertebe. DIACETYL_STALL tüm koşu
-        # boyunca reduction'ı durdurur (rest hiç işlemeyen partiye karşılık gelir);
-        # sağlıklı koşu VDK'yı hedefe indirir, stall koşusu başlangıç seviyesinde kalır.
+        # Diacetyl (VDK) decrease: first-order to target. DIACETYL_STALL stops reduction
+        # throughout the run (corresponds to a batch where diacetyl rest does not function at all);
+        # healthy run decreases VDK to target, stall run remains at initial level.
         vdk_reduction_blocked = anomaly_type == "DIACETYL_STALL"
         if not vdk_reduction_blocked:
             vdk += -(vdk - vdk_target) * (config.VDK_REDUCTION_RATE_PER_MIN * dt)
         vdk_meas = vdk + rng.normal(0, config.VDK_NOISE_STD_PPB)
 
-        # Basınç (karbonasyon): setpoint'e yaklaşır. PRESSURE_LOSS sızdırır.
+        # Pressure (carbonation): approaches setpoint. PRESSURE_LOSS leaks.
         pressure_bar += (pressure_target - pressure_bar) * (config.PRESSURE_BUILD_RATE_PER_MIN * dt)
         if is_anomaly_active and anomaly_type == "PRESSURE_LOSS":
-            pressure_bar -= 0.0009 * dt   # kararlı sızıntı
+            pressure_bar -= 0.0009 * dt   # steady leak
             pressure_bar = max(0.0, pressure_bar)
         pressure_meas = pressure_bar + rng.normal(0, config.PRESSURE_NOISE_STD_BAR)
 
-        # Vessel-içi çok-noktalı sıcaklık
+        # Intra-vessel multi-point temperature
         points = temp_c + point_offsets + temp_sensor_bias
         points = points + rng.normal(0, config.TEMP_NOISE_STD_C, size=n_points)
         repr_temps_c.append(float(np.median(points)))

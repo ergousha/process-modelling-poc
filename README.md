@@ -1,161 +1,161 @@
-# Brewery PoC: Ekipman Topolojisinden Proses Koşusuna
+# Brewery PoC: From Equipment Topology to Process Run
 
-Bu PoC, bira üretimini **iki eksende heterojen** bir deneyle modeller ve tek bir mimari hipotezi test eder: analitik birim ekipmandan bağımsız bir **proses koşusu** (`ProcessRun`) olduğunda, ekipman değişse bile anomali tespiti tutarlı kalır mı?
+This PoC models beer production with a **heterogeneous experiment on two axes** and tests a single architectural hypothesis: when there is a **process run** (`ProcessRun`) independent of the analytical unit equipment, does anomaly detection remain consistent even if the equipment changes?
 
-İki heterojenlik ekseni:
+Two axes of heterogeneity:
 
-1. **Aynı ekipman tipi, farklı topoloji.** Fermantasyon üç sahada farklı ekipman sayısı, birim ve ölçekle koşar:
-   - **Topology A:** 1 x 200 HL fermentör, analog vana, °C.
-   - **Topology B:** paralel 4 x 100 HL fermentör, tank başına aç/kapa solenoid, °F.
-   - **Topology C:** 2 x 150 HL fermentör + yalnız toplamda ölçülen ortak glikol utility'si, analog vana, °C.
-2. **Farklı ekipman tipleri, tek koşu.** Koşu fermentörde bitmez; ürün **farklı bir ekipman tipinde** (conditioning / Brite tankı) olgunlaşır. Bu tankın ölçüm şeması fermentörünkinden **ayrıktır** (sıcaklık + tank basıncı + diacetyl/VDK) ve iki arıza yalnız bu ekipmanda yaşar. Conditioning aşaması da farklı tank sayısı (1/2/1), birim (°C/°F) ve basınç birimi (bar/psi) ile koşar.
+1. **Same equipment type, different topology.** Fermentation runs across three sites with different equipment counts, units, and scales:
+   - **Topology A:** 1 x 200 HL fermenter, analog valve, °C.
+   - **Topology B:** parallel 4 x 100 HL fermenters, on/off solenoid per tank, °F.
+   - **Topology C:** 2 x 150 HL fermenters + shared glycol utility measured only in total, analog valve, °C.
+2. **Different equipment types, single run.** The run does not end in the fermenter; the product matures in a **different equipment type** (conditioning / Brite tank). The measurement schema of this tank is **disjoint** from the fermenter's (temperature + tank pressure + diacetyl/VDK), and two faults occur only in this equipment. The conditioning phase also runs with different tank counts (1/2/1), units (°C/°F), and pressure units (bar/psi).
 
-İkinci eksen tayin edicidir: tek ekipman tipinde "asset tarafında da agregasyon yapılır" itirazı en güçlü halindedir. Farklı ekipman tipleri devreye girdiğinde koşuyu baştan sona kapsayan **tek analitik birim** proses sözleşmesidir — çünkü ekipman-tipi başına asset satırları ayrık feature uzaylarına sahiptir ve tek modele istiflenemez.
+The second axis is decisive: in a single equipment type, the objection "aggregation is also done on the asset side" is at its strongest. When different equipment types come into play, the process contract is the **only analytical unit** spanning the run from start to finish — because asset rows per equipment type have disjoint feature spaces and cannot be stacked into a single model.
 
-Veri sentetiktir. Sonuçlar saha etkinliği iddiası değil, mimari hipotezin sabit `SEED=42` ile kontrollü kanıtıdır: algoritma, hiperparametre ve seed sabitken tek değişen **veri katmanıdır** (ham asset vs kanonik proses).
+The data is synthetic. The results are not a claim of site efficiency, but a controlled proof of the architectural hypothesis with a fixed `SEED=42`: while the algorithm, hyperparameters, and seed are constant, the only variable is the **data layer** (raw asset vs. canonical process).
 
-## Yönetici Özeti
+## Executive Summary
 
-### Eksen 1 — Fermantasyon (aynı ekipman tipi, farklı topoloji)
+### Axis 1 — Fermentation (same equipment type, different topology)
 
-| Deney kolu | Veri katmanı | Değerlendirme | Macro-F1 | Sağlıklı FPR |
+| Experiment Arm | Data Layer | Evaluation | Macro-F1 | Healthy FPR |
 |---|---|---|---:|---:|
-| **Ham asset modeli (A ile eğitildi)** | Ham °C | A → A (ev sahası) | %85,0 | %2,4 |
-| **Ham asset modeli (A ile eğitildi)** | Ham °F | **A → B (saha transferi)** | **%35,9** | **%100,0** |
-| Kanonik proses modeli (yalnız A) | Kanonik | A → B | %74,0 | %35,9 |
-| **Kanonik global proses (A+B)** | Kanonik | **A+B → B** | **%96,6** | **%2,5** |
-| Aynı global model, görülmemiş topoloji | Kanonik | A+B → C | %93,4 | %11,8 |
-| Asset-local model (kontrol) | Kanonik | Her topoloji kendi modeli | %85–96 | %3–10 |
+| **Raw asset model (trained on A)** | Raw °C | A → A (home site) | 85.0% | 2.4% |
+| **Raw asset model (trained on A)** | Raw °F | **A → B (site transfer)** | **35.9%** | **100.0%** |
+| Canonical process model (A only) | Canonical | A → B | 74.0% | 35.9% |
+| **Canonical global process (A+B)** | Canonical | **A+B → B** | **96.6%** | **2.5%** |
+| Same global model, unseen topology | Canonical | A+B → C | 93.4% | 11.8% |
+| Asset-local model (control) | Canonical | Each topology its own model | 85–96% | 3–10% |
 
-**Tek değişken veri katmanıdır**: aynı `OneClassSVM`, aynı hiperparametreler, aynı seed. Ham asset modeli A'nın ham °C şemasında güçlü (%85), fakat B'nin ham °F/solenoid şemasına naif kolon hizasıyla uygulanınca %100 FPR ile çöker. Aynı model kanonik proses sözleşmesinde eğitildiğinde A+B → B'de %96,6'ya çıkar; görülmemiş C'de çalışır ama %11,8 FPR ile yerel kalibrasyon ister.
+**The only variable is the data layer**: same `OneClassSVM`, same hyperparameters, same seed. The raw asset model is strong in A's raw °C schema (85.0%), but collapses with a 100% FPR when applied to B's raw °F/solenoid schema via naive column alignment. When the same model is trained on the canonical process contract, it rises to 96.6% on A+B → B; it runs on the unseen C but requires local calibration with an 11.8% FPR.
 
-### Eksen 2 — Conditioning (farklı ekipman tipi, tek koşu)
+### Axis 2 — Conditioning (different equipment type, single run)
 
-| Kanıt | Sonuç |
+| Proof | Result |
 |---|---|
-| Conditioning ProcessRun modeli (tek global A+B) | macro-F1 %88,9 / %89,2 / %89,0 (A / B / C) |
-| `DIACETYL_STALL` recall (taşıyan sinyal: VDK) | **%100** |
-| `PRESSURE_LOSS` recall (taşıyan sinyal: basınç) | **%99** |
-| Fermentör ham şeması bu arızaları görebilir mi? | **Hayır — şemalar ayrık (disjoint)** |
-| Tanım tekrarı (asset vs proses, çok-tip) | **6 adaptör → 1 agregatör** |
+| Conditioning ProcessRun model (single global A+B) | macro-F1 88.9% / 89.2% / 89.0% (A / B / C) |
+| `DIACETYL_STALL` recall (carrying signal: VDK) | **100%** |
+| `PRESSURE_LOSS` recall (carrying signal: pressure) | **99%** |
+| Can the fermenter raw schema see these faults? | **No — schemas are disjoint** |
+| Definition redundancy (asset vs. process, multi-type) | **6 adapters → 1 aggregator** |
 
-Aynı algoritma ve holdout ile tek global model üç conditioning topolojisinde de çalışır. İki conditioning-özel arıza yalnız fermentör tag'lerinde **hiç bulunmayan** sinyallerde (VDK, basınç) yaşadığı için fermentöre bağlı bir asset modelinin yanıt verecek feature'ı yoktur — yapısal körlük.
+The same single global model, evaluated with a holdout discipline, works across all three conditioning topologies. Because the two conditioning-specific faults occur only on signals (VDK, pressure) that are **completely absent** from the fermenter tags, an asset model tied to the fermenter has no feature to respond with — structural blindness.
 
-## İki eksen neden birlikte gerekli?
+## Why are both axes necessary?
 
-**Eksen 1** hipotezin çekirdeğini izole eder (fark algoritmadan değil veri katmanından gelir) ve rakibin en güçlü olduğu zeminde test eder: tek ekipman tipinde asset-side agregasyon en makul görünür. **Eksen 2** ise argümanı derece farkından cins farkına taşır:
+**Axis 1** isolates the core of the hypothesis (the difference comes from the data layer, not the algorithm) and tests it on the opponent's strongest ground: under a single equipment type, asset-side aggregation seems most plausible. **Axis 2** shifts the argument from a difference of degree to a difference of kind:
 
-- Tek ekipman tipinde per-asset modelleme "3-vessel'lı koşu = 3 satır" istifleme sorunu yaratır; satırlar **aynı** feature uzayındadır, sorun yalnızca birleştirmedir.
-- Farklı ekipman tiplerinde fermentör satırı (`temp/valve/gravity`) ile conditioning satırı (`cond_temp/pressure/vdk`) **ölçülemez derecede farklıdır**: ortak ölçüm kolonu yoktur (manifest: `cross_equipment.raw_schemas_disjoint = true`). Bu iki satır türü tek modele istiflenemez. Koşuyu baştan sona kapsayan tek birim `ProcessRun`'dır.
+- With a single equipment type, per-asset modeling creates a stacking issue ("3-vessel run = 3 rows"); the rows are in the **same** feature space, the only challenge is consolidation.
+- With different equipment types, the fermenter row (`temp/valve/gravity`) and the conditioning row (`cond_temp/pressure/vdk`) are **incommensurably different**: they share no common measurement columns (manifest: `cross_equipment.raw_schemas_disjoint = true`). These two row types cannot be stacked into a single model. The only unit spanning the run end-to-end is `ProcessRun`.
 
-Yani "sadece agregasyon yap" itirazı ikinci ekipman tipiyle kendiliğinden tutunamaz: conditioning arızasını yakalamak için gereken sinyal fermentör asset uzayında **yok**.
+Thus, the objection to "just aggregate on the asset side" cannot hold with the second equipment type: the signal needed to catch the conditioning fault is **absent** from the fermenter asset space.
 
-## Dönüşüm ≠ Sözleşme
+## Transformation ≠ Contract
 
-En sık ve en haklı görünen eleştiri şudur:
+The most common and seemingly justified criticism is:
 
-> "Asset bazlı modellemede de birim dönüşümü, agregasyon veya doğrudan mapping yapılabilir. Öyleyse proses bazlı modelleme gereksiz değil mi?"
+> "In asset-centric modeling, we can also perform unit conversion, aggregation, or direct mapping. Isn't process-centric modeling redundant then?"
 
-Bu eleştiri **dönüşümü** (transformation) **sözleşmeyle** (contract) karıştırır. PoC ikisini kasıtlı ayırır.
+This criticism confuses **transformation** with a **contract**. The PoC deliberately separates the two.
 
-**1. Dönüşüm asset tarafında da yapılabilir — PoC bunu ispatlar, aksini iddia etmez.** `°F → °C`, hacim-ağırlıklı ortalama, `solenoid 0/1 → soğutma talebi` ve çok-vessel agregasyonu proses modellemesine özgü değildir. PoC bunu adil kontrol olarak gösterir: her topoloji için ayrı yazılmış üç asset adaptörü, genel proses agregatörüyle **3/3 topolojide `np.allclose` düzeyinde sayısal olarak özdeş** kanonik çıktı üretir (`manifest.canonical_outputs_numerically_equal`). Dönüşüm yeteneği ayrımın konusu **değildir**.
+**1. Transformation can also be done on the asset side — the PoC proves this, it does not claim otherwise.** `°F → °C`, volume-weighted average, `solenoid 0/1 → cooling demand`, and multi-vessel aggregation are not unique to process modeling. The PoC shows this as a fair control: three separately written asset adapters for each topology produce canonical outputs that are **numerically identical to the general process aggregator at the `np.allclose` level on 3/3 topologies** (`manifest.canonical_outputs_numerically_equal`). Transformation capability is **not** the point of distinction.
 
-**2. Sözleşme, dönüşümün sonucu değil; onu yöneten karardır.** Dönüşüm bir mekanizmadır ("bu sayıyı nasıl hesaplarım?"). Sözleşme üç karardır:
+**2. A contract is not the result of a transformation, but the decision governing it.** The contract represents three key decisions:
 
-- **Analitik birim (grain).** "Agregasyon yapabilirim" demek analiz satırının ne olduğunu söylemez. Ampirik kanıt: kanonik feature adları özdeş olmasına rağmen **yalnız A ile eğitilen model B'de %74,0 macro-F1, %35,9 FPR** verir; değer, B'nin normal davranışını **aynı analiz uzayına** koyup çoklu-topoloji eğitimini mümkün kılan ortak birimdedir (A+B → B = %96,6). Eksen 2 bu argümanı en uç noktasına taşır: farklı ekipman tiplerinde grain **tek mümkün** birimdir.
-- **Tek yerde sahiplik — N×M patlamasına karşı.** Asset-side mapping'te "proses sıcaklığı"nın tanımı her adaptöre kopyalanır. Fark tekrar sayısıdır: 3 topoloji × 2 ekipman tipi → **6 asset adaptörü** vs **1 genel rol-tabanlı agregatör** (`ownership_cost.multi_type_reuse_ratio = 6`).
-- **Provenance ve kalite bayrakları.** Sözleşme değerin ne kadar güvenilir olduğunu da taşır: `measurement_coverage_pct`, `utility_scope`, `allocation_to_equipment_available`. Topology C'nin ortak glikol utility'si tek tek vessel'lara tahsis **edilemez**; sözleşme bunu bayrakla işaretler ve kaynakta olmayan granülariteyi uydurmaz.
+- **Analytical Unit (Grain).** Saying "I can aggregate" does not specify what the analysis row is. Empirical proof: even though the canonical feature names are identical, **the model trained on A-only yields 74.0% macro-F1 and 35.9% FPR on B**; the value lies in the common unit that places B's normal behavior into the **same analysis space**, enabling multi-topology training (A+B → B = 96.6%). Axis 2 takes this argument to its limit: with different equipment types, the grain is the **only possible** unit.
+- **Single Point of Ownership — Against N×M Explosion.** In asset-side mapping, the definition of "process temperature" is copied to every adapter. The difference is the replication count: 3 topologies × 2 equipment types → **6 asset adapters** vs. **1 general role-based aggregator** (`ownership_cost.multi_type_reuse_ratio = 6`).
+- **Provenance and Quality Flags.** The contract also carries how reliable a value is: `measurement_coverage_pct`, `utility_scope`, `allocation_to_equipment_available`. Topology C's shared glycol utility **cannot** be allocated to individual vessels; the contract flags this and does not fabricate granularity that is not present in the source.
 
-**3. Sonuç: asset-side agregasyon bir çürütme değil, bir uygulamadır.** Disiplinli bir asset-side harmonizasyon (ortak kanonik birim + değişmez feature semantiği + rol-tabanlı şema + tek tanımın yeniden kullanımı) hedefliyorsa, o kişi proses modelini farklı bir isimle **zaten inşa etmiştir**. Gerçek ayrım "asset vs proses aracı" değil, **yerel/asset-özel semantik** ile **paylaşımlı/proses semantiği** arasındadır.
+**3. Conclusion: asset-side aggregation is not a refutation, but an implementation.** If a disciplined asset-side harmonization aims for a common canonical unit + constant feature semantics + role-based schema + single definition reuse, that person has **already built** the process model under a different name. The real distinction is not "asset vs. process tool" but **local/asset-specific semantics** versus **shared/process semantics**.
 
-**4. Ayrımın daraldığı sınırlar (dürüstçe).**
+**4. Boundaries where the distinction narrows (honestly).**
 
-- **Küçük, statik filo:** bir-iki asset hiç değişmiyorsa yeniden-kullanım argümanı zayıflar.
-- **Aşırı agregasyon riski:** hacim-ağırlıklı ortalama tek bir sıcak vessel'ı maskeleyebilir; PoC bu yüzden `spread` feature'larını kasıtlı tutar. Aynı ilke conditioning'de de geçerli — `DIACETYL_STALL` paralel topolojide yalnız `diacetyl_spread_ppb` ile yakalanır.
-- **Sözleşme fizik öğrenmez:** ortak birim, yerel normal davranışı öğrenme ihtiyacını silmez — görülmemiş C hâlâ kalibrasyon ister (%11,8 FPR).
+- **Small, static fleet:** if one or two assets never change, the reuse argument weakens.
+- **Risk of over-aggregation:** volume-weighted average can mask a single hot vessel; therefore, the PoC intentionally keeps the `spread` features. The same principle applies to conditioning — `DIACETYL_STALL` is caught in parallel topology only via `diacetyl_spread_ppb`.
+- **Contract does not learn physics:** a common unit does not eliminate the need to learn local normal behavior — unseen C still requires calibration (11.8% FPR).
 
-## PoC'nin Dayandığı Alan Gerçekliği
+## Domain Reality Behind the PoC
 
-**Varlık hiyerarşisi ne kaydeder, ne kaydetmez.** Endüstriyel model tipik olarak katı bir ISA-95 fiziksel ağacıdır (`Site → Area → ProcessCell → WorkUnit → Unit`); ağırlığı en alttaki ölçüm/vana düğümlerindedir. Bu ağaç "hangi ekipman nerede?" sorusunu yanıtlar, ama **Batch/Recipe/SKU/ProcessSegment** tipi bir varlık içermez. Şu soruları yapısal olarak yanıtlayamaz: "X lotu hangi tank ailesinde koştu?", "bu koşu ne zaman başladı, hangi üründü?", "aynı ürünü farklı ekipman kompozisyonunda nasıl karşılaştırırım?". Koşu/ürün grain'i ve soy-zinciri varlık modelinden **türetilemez; ayrı bir eksen olarak eklenir** — bu eksen proses sözleşmesidir.
+**What the asset hierarchy records and what it does not.** An industrial model is typically a rigid ISA-95 physical tree (`Site → Area → ProcessCell → WorkUnit → Unit`); its weight lies in the bottommost measurement/valve nodes. This tree answers "which equipment is where?" but **does not contain a Batch/Recipe/SKU/ProcessSegment** type entity. It cannot structurally answer: "which tank family did lot X run in?", "when did this run start, what product was it?", "how do I compare the same product across different equipment compositions?". The run/product grain and lineage **cannot be derived from the asset model; it must be added as a separate axis** — this axis is the process contract.
 
-Ayrıca vessel düğümleri tipik olarak yalnız kimlik/konum taşır; **termal kütle, soğutma/soğuk kapasitesi, hacim, birim gibi mühendislik parametreleri varlık modelinde yoktur** ve küratörlükle tanımlanmalıdır (bkz. `asset_registry_raw.csv` vs `curated_engineering_attributes.csv`). Değer katan mühendislik tam da sözleşme katmanındadır.
+Furthermore, vessel nodes typically carry only identity/location; **engineering parameters like thermal mass, cooling capacity, volume, and unit do not exist in the asset model** and must be defined by curation (see `asset_registry_raw.csv` vs. `curated_engineering_attributes.csv`). The value-adding engineering is precisely in the contract layer.
 
-**Çok-tipli ve aşama-bağımlı gerçeklik.** Aynı proses adımı köklü biçimde farklı ekipmana eşlenebilir (açık fermantasyon ↔ fermantasyon+olgunlaştırmayı tek gövdede yapan uni-tank). Kimlik aşamalar arasında dönüşür: fermantasyondaki taban ürün, harmanlama/dozajla son ürüne ayrışır; paketlemedeki SKU fermantasyon koşusuyla aynı değildir. Olgunlaştırma tankı **birden çok fermantasyon batch'ini** bir arada tutabilir (çok-bire). Sonuç: modelin anahtarı "SKU" olamaz; anahtar, aşamalar arası bağ taşıyan bir **proses-koşu kimliğidir**; reçete/SKU/material bunun değişebilir öznitelikleridir. Bu PoC, fermantasyon + conditioning aşamasını ve blend genealogy'yi modelleyerek bu gerçekliği **iddia değil, kanıt** düzeyine taşır.
+**Multi-type and stage-dependent reality.** The same process step can be mapped to radically different equipment (open fermentation ↔ uni-tank that does fermentation+maturation in a single body). Identity transforms between stages: the base product in fermentation differentiates into the final product via blending/dosing; the SKU in packaging is not the same as the fermentation run. A maturation tank can hold **multiple fermentation batches** together (many-to-one). Conclusion: the model key cannot be "SKU"; the key is a **process-run ID** that carries the link between stages; recipe/SKU/material are its mutable attributes. This PoC models the fermentation + conditioning stages and blend lineage, raising this reality to the level of **proof rather than claim**.
 
-## Deney Tasarımı
+## Experimental Design
 
-### Kontrollü koşu
+### Controlled Run
 
-Her batch yedi gün boyunca 10 dakikalık aralıklarla **1008 gözlem** olarak simüle edilir. Her (ürün, sınıf) için 10 batch vardır (ilk 7 train, 3 test); her vessel çok-noktalı sıcaklık raporlar (median temsili + vessel-içi spread). Ürün bir anahtar değil, sözleşmenin taşıdığı bir özniteliktir (Pilsner 12 °C, Ale 20 °C hedef).
+Each batch is simulated as **1008 observations** at 10-minute intervals over seven days. There are 10 batches for each (product, class) (first 7 train, 3 test); each vessel reports multi-point temperatures (median representative + intra-vessel spread). Product is not a key, but an attribute carried by the contract (target: Pilsner 12 °C, Ale 20 °C).
 
-**Fermantasyon arızaları** (yalnız ilk fermentöre enjekte edilir; agregasyon spread'i korumak zorundadır):
+**Fermentation faults** (injected only into the first fermenter; aggregation must preserve the spread):
 
-| Senaryo | Taşıyan sinyal |
-|---|---|
-| `HEALTHY` | — |
-| `OVERHEATING` / `COLD_CRASH` | Sıcaklık (setpoint hatası) |
-| `STUCK_FERMENTATION` | Gravity (yalnız gravity feature'ları yakalar) |
-| `SENSOR_DRIFT` | Vessel-içi spread (median değişmez) |
-
-**Conditioning arızaları** (ikinci ekipman tipi; sinyalleri fermentör şemasında yoktur):
-
-| Senaryo | Taşıyan sinyal |
+| Scenario | Carrying Signal |
 |---|---|
 | `HEALTHY` | — |
-| `DIACETYL_STALL` | Diacetyl (VDK yüksek takılı kalır) |
-| `PRESSURE_LOSS` | Tank basıncı (karbonasyon setpoint'e ulaşamaz) |
+| `OVERHEATING` / `COLD_CRASH` | Temperature (setpoint error) |
+| `STUCK_FERMENTATION` | Gravity (only gravity features detect this) |
+| `SENSOR_DRIFT` | Intra-vessel spread (median remains unchanged) |
 
-### Üç fermantasyon topolojisi
+**Conditioning faults** (second equipment type; signals are absent in the fermenter schema):
 
-| Boyut | Topology A | Topology B | Topology C |
+| Scenario | Carrying Signal |
+|---|---|
+| `HEALTHY` | — |
+| `DIACETYL_STALL` | Diacetyl (VDK remains stuck high) |
+| `PRESSURE_LOSS` | Tank pressure (carbonation cannot reach setpoint) |
+
+### Three Fermentation Topologies
+
+| Dimension | Topology A | Topology B | Topology C |
 |---|---|---|---|
-| Fermentör bileşimi | 1 x 200 HL | 4 x 100 HL | 2 x 150 HL |
-| Toplam aktif hacim | 200 HL | 400 HL | 300 HL |
-| Kontrol / birim | Analog · °C | Solenoid · °F | Analog · °C |
-| Utility görünürlüğü | Toplam agregat | Toplam agregat | Ortak utility ölçümü |
-| Ham feature sayısı | 5 | 17 | 7 |
-| Vessel utility tahsisi | Mevcut | Mevcut | **Mevcut değil** |
+| Fermenter Composition | 1 x 200 HL | 4 x 100 HL | 2 x 150 HL |
+| Total Active Volume | 200 HL | 400 HL | 300 HL |
+| Control / Unit | Analog · °C | Solenoid · °F | Analog · °C |
+| Utility Visibility | Total aggregate | Total aggregate | Shared utility measurement |
+| Raw Feature Count | 5 | 17 | 7 |
+| Vessel Utility Allocation | Available | Available | **Not available** |
 
-### Conditioning topolojisi (ikinci ekipman tipi)
+### Conditioning Topology (second equipment type)
 
-| Boyut | Topology A | Topology B | Topology C |
+| Dimension | Topology A | Topology B | Topology C |
 |---|---|---|---|
-| Brite tank bileşimi | 1 x 200 HL | 2 x 200 HL | 1 x 300 HL |
-| Sıcaklık / basınç birimi | °C / bar | °F / psi | °C / bar |
-| Ölçülen sinyaller | cond_temp, pressure, VDK | cond_temp, pressure, VDK | cond_temp, pressure, VDK |
+| Brite Tank Composition | 1 x 200 HL | 2 x 200 HL | 1 x 300 HL |
+| Temp / Pressure Unit | °C / bar | °F / psi | °C / bar |
+| Measured Signals | cond_temp, pressure, VDK | cond_temp, pressure, VDK | cond_temp, pressure, VDK |
 
-### Topoloji-nötr proses sözleşmesi
+### Topology-Neutral Process Contract
 
-Analiz birimi bir tank değil, `ProcessRun`'dır. Aynı hacim-ağırlıklı, rol-tabanlı agregasyon her iki ekipman tipine de uygulanır:
+The analysis unit is not a tank, but `ProcessRun`. The same volume-weighted, role-based aggregation applies to both equipment types:
 
-- **Fermentör rolü:** `process_temp_mean_c`, `process_temp_spread_c`, `intra_vessel_spread_c`, `gravity_weighted_mean`, `gravity_spread`, `cooling_intensity_c_per_min`, + `measurement_coverage_pct`, `utility_scope`, `allocation_to_equipment_available` bayrakları.
-- **Conditioning rolü:** `cond_temp_mean_c`, `cond_temp_spread_c`, `intra_vessel_spread_c`, `pressure_mean_bar`, `pressure_spread_bar`, `diacetyl_ppb_mean`, `diacetyl_spread_ppb`.
+- **Fermenter role:** `process_temp_mean_c`, `process_temp_spread_c`, `intra_vessel_spread_c`, `gravity_weighted_mean`, `gravity_spread`, `cooling_intensity_c_per_min`, plus `measurement_coverage_pct`, `utility_scope`, `allocation_to_equipment_available` flags.
+- **Conditioning role:** `cond_temp_mean_c`, `cond_temp_spread_c`, `intra_vessel_spread_c`, `pressure_mean_bar`, `pressure_spread_bar`, `diacetyl_ppb_mean`, `diacetyl_spread_ppb`.
 
-Model, ürün-göreli feature'larla (`temp_setpoint_error_c`, `gravity_attenuation`, `cond_temp_setpoint_error_c`, `pressure_setpoint_error_bar`) ekipman kompozisyonundan bağımsız kalır.
+The model remains independent of equipment composition using product-relative features (`temp_setpoint_error_c`, `gravity_attenuation`, `cond_temp_setpoint_error_c`, `pressure_setpoint_error_bar`).
 
-## Adil Kontroller
+## Fair Controls
 
-Deney, process-centric yaklaşımı zayıf bir asset koluyla karşılaştırmaz:
+The experiment does not compare the process-centric approach with a weak asset arm:
 
-- **Ham asset transfer kontrolü (ana kanıt):** aynı `OneClassSVM`, A'nın ham native şemasında (°C, valve %, mutlak soğutma) eğitilip B'nin ham şemasına (°F, solenoid, hacimle büyüyen mutlak soğutma) naif kolon hizasıyla uygulanır. A → A %85,0; A → B %35,9 / %100 FPR.
-- **Asset-specific adaptör kontrolü:** her topoloji için ayrı wide-schema adaptörü, genel agregatörle 3/3 topolojide sayısal özdeş kanonik çıktı üretir. Fark dönüşüm yeteneğinde değil, **6 adaptör → 1 agregatör** sahiplik sınırındadır.
-- **Model kontrolleri:** asset-local (her topoloji ayrı model), yalnız-A kanonik, A+B global kanonik, ve görülmemiş C üzerinde leave-one-topology-out.
+- **Raw asset transfer control (core evidence):** same `OneClassSVM`, trained on A's raw native schema (°C, valve %, absolute cooling) and applied directly to B's raw schema (°F, solenoid, absolute cooling scaling with volume). A → A 85.0%; A → B 35.9% / 100% FPR.
+- **Asset-specific adapter control:** custom wide-schema adapter for each topology produces canonical outputs numerically identical to the general aggregator on 3/3 topologies. The difference is not transformation capability, but the ownership boundary of **6 adapters → 1 aggregator**.
+- **Model controls:** asset-local (separate model for each topology), A-only canonical, global canonical A+B, and leave-one-topology-out on unseen C.
 
-Tüm kollarda aynı algoritma ailesi, `nu=0.01`, `gamma="scale"`, aynı feature rolleri ve aynı batch holdout kullanılır (sağlıklı batch 0–6 train, 7–9 test; anomalili batch'ler yalnız değerlendirmede).
+All arms use the same algorithm family, `nu=0.01`, `gamma="scale"`, same feature roles, and same batch holdout (healthy batches 0–6 train, 7–9 test; anomalous batches only for evaluation).
 
-## Zenginleştirilmiş Deney Matrisi
+## Enriched Experiment Matrix
 
-Aynı disiplinle eklenen kollar tek sonucu bir kanıt matrisine çevirir:
+Branches added with the same discipline turn a single result into an evidence matrix:
 
-- **Ürün × topoloji.** Global model B'de her iki üründe de yüksek (Pilsner %97, Ale %96); ürün model anahtarı değil, sözleşme özniteliğidir.
-- **Harmonizasyon ablasyonu (ham A → B, sıcaklık sinyali).** `native ≈ %32` → `+unit_convert ≈ %83` → `+product_setpoint ≈ %85`. **Birim çevrimi transferi açan adımdır**; sonraki adımlar rafine eder.
-- **Çok-tohum × çok-algoritma.** 6 tohum × {OneClassSVM, IsolationForest}. Ham kol her algoritmada çöker; proses kol her algoritmada üstündür (`data_layer_delta_macro_f1 > 0`: OCSVM +0,61, IForest +0,22). Mutlak seviye algoritmaya bağlı; **veri-katmanı etkisi algoritmadan bağımsızdır**.
-- **Few-shot kalibrasyon (görülmemiş C).** k ∈ {0,1,2,3} sağlıklı C batch'i eklendikçe C'nin FPR'ı düşer (%12 → %5).
-- **Arıza taksonomisi.** Global fermantasyon modeli sıcaklık, gravity ve vessel-içi spread arızalarını ayrı sinyallerle yakalar.
-- **Blend genealogy (çok-bire).** Birden çok fermantasyon koşusu tek blend lotunda birleşir; tespit blend-lot düzeyinde yapılır (macro-F1 %100, 26 lot). Varlık hiyerarşisinin yapısal olarak ifade edemediği ilişki run düzeyinde çözülür.
-- **Çoklu ekipman tipi (cross-equipment).** Conditioning ProcessRun modeli üç conditioning topolojisinde ~%89; `DIACETYL_STALL` ve `PRESSURE_LOSS` yalnız fermentör şemasında bulunmayan sinyallerde yaşar ve %99–100 recall ile yakalanır. Fermentör asset modeli yapısal olarak kördür.
+- **Product × topology.** The global model is high on both products in B (Pilsner 97%, Ale 96%); product is a contract attribute, not the model key.
+- **Harmonization ablation (raw A → B, temperature signal).** `native ≈ 32%` → `+unit_convert ≈ 83%` → `+product_setpoint ≈ 85%`. **Unit conversion is the step that unlocks transfer**; subsequent steps refine it.
+- **Multi-seed × multi-algorithm.** 6 seeds × {OneClassSVM, IsolationForest}. The raw arm collapses on every algorithm; the process arm is superior on every algorithm (`data_layer_delta_macro_f1 > 0`: OCSVM +0.61, IForest +0.22). Absolute level is algorithm-dependent; **the data-layer effect is algorithm-independent**.
+- **Few-shot calibration (unseen C).** As k ∈ {0,1,2,3} healthy C batches are added, C's FPR drops (12% → 5%).
+- **Fault taxonomy.** The global fermentation model captures temperature, gravity, and intra-vessel spread faults with distinct signals.
+- **Blend genealogy (many-to-one).** Several fermentation runs merge into a single blend lot; detection is evaluated at the blend-lot level (macro-F1 100%, 26 lots). A relationship that the asset hierarchy cannot structurally express is resolved at the run level.
+- **Multi-equipment type (cross-equipment).** The conditioning ProcessRun model is ~89% on all three conditioning topologies; `DIACETYL_STALL` and `PRESSURE_LOSS` occur on signals not present in the fermenter schema and are caught with 99–100% recall. The fermenter asset model is structurally blind.
 
-## Mimari Akış
+## Architectural Flow
 
 ```mermaid
 flowchart LR
@@ -180,26 +180,26 @@ flowchart LR
     GM --> E
 ```
 
-## Dosya Sorumlulukları
+## File Responsibilities
 
-| Dosya | Sorumluluk |
+| File | Responsibility |
 |---|---|
-| `config.py` | Fizik, seed, üç fermantasyon topolojisi, ikinci ekipman tipi (conditioning) ve fizik parametreleri, 2 ürün, arıza sınıfları, model kaydı, MC tohumları |
-| `simulator.py` | Fermantasyon kinetiği + conditioning kinetiği (sıcaklık, basınç, VDK), çok-noktalı ölçüm |
-| `topology.py` | Çoklu ekipman kayıtları, genel rol-tabanlı agregatör, üç fermantasyon adaptörü, conditioning frame/agregatör/ham katman, blend genealogy, cross-equipment manifest bulguları |
-| `schemas.py` | Sözleşme üretim giriş noktası |
-| `analyzer.py` | Ham transfer, kanonik modeller, ürün matrisi, ablation, kalibrasyon, genealogy, arıza taksonomisi, robustness, **cross-equipment deneyi** |
-| `dashboard.html` | Yerel, etkileşimli topoloji, batch ve kanıt paneli (+ çoklu ekipman tipi bölümü) |
-| `reporter.py` | Statik figürler (Figure 1–3) |
-| `test_poc.py` | Fizik, sözleşme, ana iddia, zenginleştirme ve **çoklu ekipman tipi** regresyonları |
-| `data/topology_contract_manifest.json` | Şema, adaptör, hacim, granülarite, sahiplik, küratör ve `cross_equipment` kanıtı |
-| `data/conditioning_process_contract.csv` | İkinci ekipman tipi run-seviyesi kanonik sözleşme |
-| `data/conditioning_asset_raw_features.csv` | Conditioning dürüst ham asset katmanı (fermentörle ayrık şema) |
-| `data/results.json` / `results.js` | Makine-okunur metrikler ve kanıt |
+| `config.py` | Physics, seed, three fermentation topologies, second equipment type (conditioning), physical parameters, 2 products, fault classes, model registry, MC seeds |
+| `simulator.py` | Fermentation kinetics + conditioning kinetics (temperature, pressure, VDK), multi-point measurement |
+| `topology.py` | Multi-equipment records, general role-based aggregator, three fermentation adapters, conditioning frame/aggregator/raw layer, blend genealogy, cross-equipment manifest findings |
+| `schemas.py` | Entry point for contract generation |
+| `analyzer.py` | Raw transfer, canonical models, product matrix, ablation, calibration, genealogy, fault taxonomy, robustness, **cross-equipment experiment** |
+| `dashboard.html` | Local, interactive topology, batch, and evidence dashboard (+ multi-equipment type section) |
+| `reporter.py` | Static figures (Figure 1–3) |
+| `test_poc.py` | Regressions for physics, contract, core claims, enrichments, and **multi-equipment type** |
+| `data/topology_contract_manifest.json` | Schema, adapter, volume, granularity, ownership, curator, and `cross_equipment` evidence |
+| `data/conditioning_process_contract.csv` | Canonical run-level contract for the second equipment type |
+| `data/conditioning_asset_raw_features.csv` | Conditioning honest raw asset layer (disjoint schema from fermenter) |
+| `data/results.json` / `results.js` | Machine-readable metrics and evidence |
 
-## Kurulum ve Çalıştırma
+## Setup and Execution
 
-Python 3.10+ önerilir.
+Python 3.10+ is recommended.
 
 ```bash
 python3 -m venv .venv
@@ -214,28 +214,28 @@ python -m unittest -v
 open dashboard.html
 ```
 
-Dashboard doğrudan `file://` üzerinden `data/results.js` okur; sunucu gerekmez.
+The dashboard reads `data/results.js` directly over `file://`; no server is required.
 
-## Tekrarlanabilirlik ve Regresyonlar
+## Reproducibility and Regressions
 
-Her batch deterministik RNG akışına sahiptir. Test paketi doğrular:
+Each batch has a deterministic RNG stream. The test suite verifies:
 
-- Her fermantasyon topolojisinin 200/400/300 HL ve her run'ın 1008 nokta olması.
-- Ham şemaların farklı (5/17/7 feature) ve asset/proses kanonik çıktılarının sayısal eşitliği.
-- C için utility tahsisinin unavailable kalması ve C'nin A+B eğitiminden dışlanması.
-- A+B eğitiminin B transferini A-only modele göre iyileştirmesi.
-- Ana iddia: ham asset modelinin çökmesi, proses sözleşmesinin transfer etmesi.
-- **Çoklu ekipman tipi:** ProcessRun'ın iki ekipman tipini kapsaması, ham şemaların ayrık olması, conditioning-özel arızaların proses run ile yakalanması, fermentör modelinin yapısal körlüğü ve çok-tip sahiplik oranının (6×) doğrulanması.
+- Each fermentation topology has 200/400/300 HL and each run contains 1008 points.
+- Raw schemas are different (5/17/7 features) and asset/process canonical outputs are numerically equal.
+- Utility allocation for C remains unavailable and C is excluded from A+B training.
+- A+B training improves B transfer compared to the A-only model.
+- Core claim: raw asset model collapses, process contract transfers.
+- **Multi-equipment type:** ProcessRun covers two equipment types, raw schemas are disjoint, conditioning-specific faults are caught by the process run, fermenter model is structurally blind, and multi-type ownership reuse ratio (6×) is verified.
 
-## Sınırlamalar
+## Limitations
 
-- Veri fiziksel olarak yönlendirilmiş fakat sentetiktir; gerçek tesis dağılımını kanıtlamaz.
-- İki ekipman tipi (fermentör, conditioning), sınırlı arıza kümesi ve tek model ailesi vardır; gerçek OEM/historian davranışı daha geniştir.
-- Conditioning tespiti conditioning-özel arızalarda güçlüdür fakat sağlıklı alarm yükü fermantasyon koluna göre daha yüksektir (~%17–20 FPR); bu, üretim öncesi eşik kalibrasyonu gereğini gösterir.
-- Paralel koşularda arıza yalnız ilk vessel'a enjekte edilir; diğer kombinasyonlar test edilmemiştir.
-- Eksik sensör, zaman hizalama, mapping hatası ve drift stres testine dahil değildir.
-- Artifact sayısı ölçülür; mühendislik süresi, bakım maliyeti ve TCO ölçülmez.
+- The data is physically guided but synthetic; it does not prove real plant distribution.
+- There are two equipment types (fermenter, conditioning), a limited fault set, and a single model family; real OEM/historian behavior is broader.
+- Conditioning detection is strong on conditioning-specific faults but healthy alarm burden is higher than the fermentation arm (~17–20% FPR); this indicates a need for threshold calibration before production.
+- In parallel runs, faults are only injected into the first vessel; other combinations have not been tested.
+- Missing sensors, time alignment, mapping errors, and drift are not included in the stress test.
+- Artifact counts are measured; engineering time, maintenance cost, and TCO are not.
 
-## Savunulabilir Ana Tez
+## Core Defensible Thesis
 
-> Proses merkezli sözleşmenin değeri, asset dönüşümünü mümkün kılan tek yöntem olması değildir. Değeri, **farklı sayıda, düzende ve tipte ekipmanın** yürüttüğü aynı iş sürecini kararlı bir analiz birimi ve açık granülarite semantiği altında birleştirmesidir. Tek ekipman tipinde bu, çoklu-topoloji eğitimini ve daha az sözleşme artifact'ını mümkün kılar; farklı ekipman tipleri devreye girince proses koşusu, ayrık asset şemalarını kapsayabilen **tek mümkün analitik birim** haline gelir. Hiçbiri görülmemiş topolojide kalibrasyon ihtiyacını ortadan kaldırmaz.
+> The value of a process-centric contract is not that it is the only way to enable asset transformation. Its value is that it unifies the same work process carried out by a **different number, arrangement, and type of equipment** under a stable analysis unit and clear granularity semantics. For a single equipment type, this enables multi-topology training and fewer contract artifacts; when different equipment types come into play, the process run becomes the **only possible analytical unit** capable of spanning disjoint asset schemas. None of this eliminates the need for calibration on unseen topologies.

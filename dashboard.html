@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fermantasyon Veri Modeli Kanıt Paneli</title>
+    <title>Fermentation Data Model Evidence Dashboard</title>
     <style>
         :root {
             --ink: #172126;
@@ -131,8 +131,8 @@
             border-radius: 3px 3px 15px 15px;
             background: linear-gradient(to top, rgba(8, 126, 106, 0.25) 0 62%, transparent 62%);
         }
-        .vessel-glyph::before { content: ""; position: absolute; left: 8px; right: 8px; top: -7px; border-top: 2px solid var(--navy); }
         .vessel-glyph.large { width: 72px; }
+        .vessel-glyph::before { content: ""; position: absolute; left: 8px; right: 8px; top: -7px; border-top: 2px solid var(--navy); }
         .utility-glyph { align-self: center; padding: 8px 10px; border-left: 4px solid var(--signal); color: var(--muted); font-size: 11px; }
         .stage-arrow { align-self: center; color: var(--muted); font-size: 18px; padding: 0 2px; }
         .brite-glyph {
@@ -199,44 +199,10 @@
         }
 
         .claim-panel, .shift-panel { padding: 22px; }
-        .check-list { margin-top: 14px; border-top: 1px solid var(--line); }
-        .check-row {
-            display: grid;
-            grid-template-columns: 22px minmax(0, 1fr) auto;
-            gap: 10px;
-            align-items: center;
-            padding: 11px 0;
-            border-bottom: 1px solid var(--line);
-            font-size: 13px;
-        }
-
-        .check-mark {
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            color: white;
-            background: var(--process);
-            font-size: 12px;
-            line-height: 18px;
-            text-align: center;
-        }
-
-        .check-value { font-weight: 700; color: var(--process); }
-
         .mini-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
         .mini-table th { text-align: left; color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--line); }
         .mini-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
         .mini-table tr:last-child td { border-bottom: 0; }
-
-        .shift-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 17px; }
-        .shift-block span { color: var(--muted); font-size: 11px; text-transform: uppercase; }
-        .range-track { position: relative; height: 9px; margin: 12px 0 8px; background: #e4e1d8; }
-        .range-a, .range-b { position: absolute; height: 4px; }
-        .range-a { top: 0; background: var(--asset); }
-        .range-b { bottom: 0; background: var(--navy); }
-        .legend-line { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
-        .legend-line b { color: var(--ink); }
-        .shift-note { margin: 16px 0 0; padding-left: 13px; border-left: 3px solid var(--signal); color: var(--muted); font-size: 13px; }
 
         .scenario-toolbar { display: flex; gap: 5px; padding: 4px; border: 1px solid var(--line); background: var(--surface); }
         .scenario-button {
@@ -250,19 +216,14 @@
         }
         .scenario-button[aria-pressed="true"] { color: white; background: var(--ink); }
 
-        .scenario-layout { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 18px; }
-        .scenario-panel { padding: 21px; }
-        .scenario-panel .finding { margin: 10px 0 17px; font-family: Charter, Georgia, serif; font-size: 22px; line-height: 1.25; }
         .scenario-stat { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
         .scenario-stat strong { text-align: right; }
         .scenario-explain { margin: 16px 0 0; color: var(--muted); font-size: 13px; }
 
-        .charts-stack { display: grid; gap: 12px; }
         .chart-panel { padding: 16px 17px; }
         .chart-title { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 8px; }
         .chart-title span { color: var(--muted); font-size: 11px; }
         canvas { display: block; width: 100%; height: 230px; }
-        #prediction-chart { height: 150px; }
 
         .model-key { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 11px; }
         .model-key i { display: inline-block; width: 15px; height: 3px; margin-right: 5px; vertical-align: middle; }
@@ -285,7 +246,7 @@
             .method-strip { grid-template-columns: repeat(3, 1fr); }
             .method-item:nth-child(3) { border-right: 0; }
             .method-item:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
-            .claim-grid, .scenario-layout { grid-template-columns: 1fr; }
+            .claim-grid { grid-template-columns: 1fr; }
             .topology-explorer { grid-template-columns: 1fr; }
         }
 
@@ -299,7 +260,6 @@
             .section-head p { text-align: left; }
             .scenario-toolbar { width: 100%; overflow-x: auto; }
             .scenario-button { flex: 0 0 auto; }
-            .shift-columns { grid-template-columns: 1fr; }
             canvas { height: 200px; }
         }
     </style>
@@ -308,21 +268,21 @@
     <main class="shell">
         <header>
             <div>
-                <p class="eyebrow">Brewery PoC / Kanıt Paneli</p>
-                <h1>Ekipman sayısı, tipi ve birimi değişir; proses koşusunun anlamı sabit kalır.</h1>
+                <p class="eyebrow">Brewery PoC / Evidence Dashboard</p>
+                <h1>Equipment count, type, and unit change; the meaning of process run remains constant.</h1>
             </div>
-            <div class="run-meta"><strong>Tekrarlanabilir yerel deney</strong><span id="generated-at">Sonuç yükleniyor</span></div>
+            <div class="run-meta"><strong>Reproducible local experiment</strong><span id="generated-at">Loading results</span></div>
         </header>
 
         <div class="thesis">
             <div class="thesis-copy">
-                <p class="section-kicker">Ana bulgu</p>
-                <p>PoC iki eksende heterojen: <strong>(1)</strong> fermantasyon üç sahada farklı ölçek/birimle koşuyor (1 × 200 HL, 4 × 100 HL °F solenoid, 2 × 150 HL + ortak glikol); <strong>(2)</strong> koşu farklı bir <strong>ekipman tipinde</strong> (conditioning tankı) olgunlaşıyor. Ham asset şemasında eğitilen model saha değişince <strong>çöküyor</strong>; proses sözleşmesi ise ekipman sayısı, tipi ve birimi değişse de anlamını koruyor ve conditioning-özel arızaları — fermentör şemasında hiç olmayan sinyalleri — tek modelle yakalıyor.</p>
+                <p class="section-kicker">Core finding</p>
+                <p>The PoC is heterogeneous on two axes: <strong>(1)</strong> fermentation runs on three sites with different scales/units (1 × 200 HL, 4 × 100 HL °F solenoid, 2 × 150 HL + shared glycol); <strong>(2)</strong> the run matures in a different <strong>equipment type</strong> (conditioning tank). The model trained on the raw asset schema <strong>collapses</strong> when the site changes; the process contract preserves its meaning even when the equipment count, type, and unit change, and captures conditioning-specific faults — signals that never exist in the fermenter schema — with a single model.</p>
             </div>
             <div class="verdict">
-                <span>Global A+B / görülmemiş topoloji C</span>
+                <span>Global A+B / unseen topology C</span>
                 <strong id="hero-score">-</strong>
-                <small id="hero-gap">Kalibrasyon ihtiyacı hesaplanıyor</small>
+                <small id="hero-gap">Calculating calibration requirement</small>
             </div>
         </div>
 
@@ -330,8 +290,8 @@
 
         <section>
             <div class="section-head">
-                <div><p class="section-kicker">Ana kanıt</p><h2>Aynı algoritma, tek değişken: veri katmanı</h2></div>
-                <p>Ham asset modeli evinde güçlü, farklı ham şemada çöküyor. Aynı OneClassSVM proses sözleşmesiyle sahaları taşıyor.</p>
+                <div><p class="section-kicker">Core evidence</p><h2>Same algorithm, single variable: data layer</h2></div>
+                <p>The raw asset model is strong at home but collapses on a different raw schema. The same OneClassSVM model transfers across sites using the process contract.</p>
             </div>
             <div class="transfer-grid" id="raw-transfer-grid"></div>
             <p class="shift-note" id="raw-transfer-shift"></p>
@@ -339,84 +299,83 @@
 
         <section>
             <div class="section-head">
-                <div><p class="section-kicker">Ekipman topolojisi</p><h2>Bir proses run’ı, iki ekipman tipi, üç fiziksel gerçekleştirme</h2></div>
-                <p>Her koşu fermentörde başlar (mavi) ve farklı bir ekipman tipinde — conditioning tankı (turuncu) — olgunlaşır. Ekipman sayısı, birimi (°C/°F, bar/psi), aktüatör tipi ve mutlak ölçek sahalar arası uyumsuz; proses sözleşmesi ikisini de kapsar.</p>
+                <div><p class="section-kicker">Equipment topology</p><h2>One process run, two equipment types, three physical implementations</h2></div>
+                <p>Every run starts in a fermenter (blue) and matures in a different equipment type — conditioning tank (orange). The number of equipment, unit (°C/°F, bar/psi), actuator type, and absolute scale are incompatible across sites; the process contract covers both.</p>
             </div>
             <div class="topology-grid">
                 <article class="topology-card">
-                    <h3>Topoloji A · Monolitik</h3>
-                    <span class="stage-label">Fermantasyon → Conditioning</span>
+                    <h3>Topology A · Monolithic</h3>
+                    <span class="stage-label">Fermentation → Conditioning</span>
                     <div class="equipment-line"><i class="vessel-glyph large"></i><span class="stage-arrow">→</span><i class="brite-glyph"></i></div>
                     <div class="topology-meta"><span>Ferment 1×200 HL · °C · analog</span><span>Cond 1×200 HL · bar</span></div>
                 </article>
                 <article class="topology-card">
-                    <h3>Topoloji B · Paralel grup</h3>
-                    <span class="stage-label">Fermantasyon → Conditioning</span>
+                    <h3>Topology B · Parallel group</h3>
+                    <span class="stage-label">Fermentation → Conditioning</span>
                     <div class="equipment-line"><i class="vessel-glyph"></i><i class="vessel-glyph"></i><i class="vessel-glyph"></i><i class="vessel-glyph"></i><span class="stage-arrow">→</span><i class="brite-glyph"></i><i class="brite-glyph"></i></div>
                     <div class="topology-meta"><span>Ferment 4×100 HL · °F · solenoid</span><span>Cond 2×200 HL · psi</span></div>
                 </article>
                 <article class="topology-card">
-                    <h3>Topoloji C · Ortak utility</h3>
-                    <span class="stage-label">Fermantasyon → Conditioning</span>
-                    <div class="equipment-line"><i class="vessel-glyph"></i><i class="vessel-glyph"></i><span class="utility-glyph">Ortak glikol</span><span class="stage-arrow">→</span><i class="brite-glyph"></i></div>
-                    <div class="topology-meta"><span>Ferment 2×150 HL · °C · tahsis yok</span><span>Cond 1×300 HL · bar</span></div>
+                    <h3>Topology C · Shared utility</h3>
+                    <span class="stage-label">Fermentation → Conditioning</span>
+                    <div class="equipment-line"><i class="vessel-glyph"></i><i class="vessel-glyph"></i><span class="utility-glyph">Shared glycol</span><span class="stage-arrow">→</span><i class="brite-glyph"></i></div>
+                    <div class="topology-meta"><span>Ferment 2×150 HL · °C · no allocation</span><span>Cond 1×300 HL · bar</span></div>
                 </article>
             </div>
             <div class="proof-grid">
-                <div class="proof-item"><span>Ham feature sayıları</span><strong id="topology-raw-counts">-</strong></div>
-                <div class="proof-item"><span>Asset / proses dönüşümü</span><strong id="topology-transform-counts">-</strong></div>
-                <div class="proof-item"><span>Kanonik çıktı eşitliği</span><strong id="topology-contract-equality">-</strong></div>
-                <div class="proof-item"><span>Ortak utility tahsisi</span><strong id="topology-utility-allocation">-</strong></div>
+                <div class="proof-item"><span>Raw feature counts</span><strong id="topology-raw-counts">-</strong></div>
+                <div class="proof-item"><span>Asset / process transformation</span><strong id="topology-transform-counts">-</strong></div>
+                <div class="proof-item"><span>Canonical output equality</span><strong id="topology-contract-equality">-</strong></div>
+                <div class="proof-item"><span>Shared utility allocation</span><strong id="topology-utility-allocation">-</strong></div>
             </div>
-            <div class="transfer-grid" id="topology-metrics-grid"></div>
             <div class="topology-explorer">
                 <aside class="topology-controls">
-                    <p class="section-kicker">Run incelemesi</p>
-                    <select id="topology-site-selector" aria-label="Topoloji seçimi">
+                    <p class="section-kicker">Run inspection</p>
+                    <select id="topology-site-selector" aria-label="Topology selection">
                         <option value="Topology_A">A · 1 × 200 HL</option>
                         <option value="Topology_B">B · 4 × 100 HL</option>
                         <option value="Topology_C" selected>C · 2 × 150 HL + utility</option>
                     </select>
-                    <div class="scenario-toolbar" role="group" aria-label="Senaryo seçimi">
-                        <button class="scenario-button topology-scenario-button" data-topology-scenario="HEALTHY" aria-pressed="false">Sağlıklı</button>
-                        <button class="scenario-button topology-scenario-button" data-topology-scenario="OVERHEATING" aria-pressed="true">Soğutma arızası</button>
-                        <button class="scenario-button topology-scenario-button" data-topology-scenario="COLD_CRASH" aria-pressed="false">Aşırı soğutma</button>
+                    <div class="scenario-toolbar" role="group" aria-label="Scenario selection">
+                        <button class="scenario-button topology-scenario-button" data-topology-scenario="HEALTHY" aria-pressed="false">Healthy</button>
+                        <button class="scenario-button topology-scenario-button" data-topology-scenario="OVERHEATING" aria-pressed="true">Cooling failure</button>
+                        <button class="scenario-button topology-scenario-button" data-topology-scenario="COLD_CRASH" aria-pressed="false">Cold crash</button>
                     </div>
                     <div id="topology-run-stats"></div>
                     <p class="scenario-explain" id="topology-run-note"></p>
                 </aside>
                 <div class="topology-charts">
-                    <div class="chart-panel"><div class="chart-title"><h3>Proses run durumu</h3><span>Hacim ağırlıklı ortalama + ekipmanlar arası yayılım</span></div><canvas id="topology-signal-chart"></canvas><div class="model-key"><span><i style="background:#dc8c22"></i>Ortalama sıcaklık</span><span><i style="background:#23425b"></i>Sıcaklık yayılımı</span></div></div>
-                    <div class="chart-panel"><div class="chart-title"><h3>Yerel ve global model kararları</h3><span>1 = anomali</span></div><canvas id="topology-decision-chart"></canvas><div class="model-key"><span><i style="background:#b23a32"></i>Asset-local</span><span><i style="background:#087e6a"></i>Global A+B</span><span><i style="background:#172126"></i>Gerçek durum</span></div></div>
+                    <div class="chart-panel"><div class="chart-title"><h3>Process run status</h3><span>Volume-weighted average + spread between equipment</span></div><canvas id="topology-signal-chart"></canvas><div class="model-key"><span><i style="background:#dc8c22"></i>Average temperature</span><span><i style="background:#23425b"></i>Temperature spread</span></div></div>
+                    <div class="chart-panel"><div class="chart-title"><h3>Local and global model decisions</h3><span>1 = anomaly</span></div><canvas id="topology-decision-chart"></canvas><div class="model-key"><span><i style="background:#b23a32"></i>Asset-local</span><span><i style="background:#087e6a"></i>Global A+B</span><span><i style="background:#172126"></i>Ground truth</span></div></div>
                 </div>
             </div>
         </section>
 
         <section>
             <div class="section-head">
-                <div><p class="section-kicker">Zenginleştirilmiş kanıt</p><h2>Çok-tohum, çok-algoritma, çok-ürün ve soy-zinciri</h2></div>
-                <p>Aynı disiplinle eklenen kollar: ürün × topoloji matrisi, harmonizasyon ablasyonu, kalibrasyon eğrisi, arıza taksonomisi, blend genealogy ve sahiplik maliyeti.</p>
+                <div><p class="section-kicker">Enriched evidence</p><h2>Multi-seed, multi-algorithm, multi-product, and lineage</h2></div>
+                <p>Branches added with the same discipline: product × topology matrix, harmonization ablation, calibration curve, fault taxonomy, blend genealogy, and ownership cost.</p>
             </div>
             <div class="proof-grid" id="enrichment-headline"></div>
             <div class="claim-grid">
                 <div class="claim-panel">
-                    <h3>Dağılımsal sağlamlık (çok-tohum × algoritma)</h3>
+                    <h3>Distributional robustness (multi-seed × algorithm)</h3>
                     <div id="robustness-table"></div>
                     <p class="takeaway" id="robustness-note"></p>
                 </div>
                 <div class="claim-panel">
-                    <h3>Harmonizasyon ablasyonu (ham A → B, sıcaklık sinyali)</h3>
+                    <h3>Harmonization ablation (raw A → B, temperature signal)</h3>
                     <div id="ablation-table"></div>
-                    <p class="takeaway">Her adım kümülatif eklenir; birim çevrimi transferi açan adımdır.</p>
+                    <p class="takeaway">Each step is added cumulatively; unit conversion is the step that unlocks transfer.</p>
                 </div>
             </div>
             <div class="claim-grid" style="margin-top:14px">
                 <div class="claim-panel">
-                    <h3>Arıza taksonomisi (global model, hangi sinyal yakalar)</h3>
+                    <h3>Fault taxonomy (global model, which signal detects it)</h3>
                     <div id="fault-table"></div>
                 </div>
                 <div class="claim-panel">
-                    <h3>Görülmemiş saha few-shot kalibrasyonu (C)</h3>
+                    <h3>Unseen site few-shot calibration (C)</h3>
                     <div id="calibration-table"></div>
                     <p class="takeaway" id="genealogy-note"></p>
                 </div>
@@ -425,56 +384,56 @@
 
         <section>
             <div class="section-head">
-                <div><p class="section-kicker">Çoklu ekipman tipi</p><h2>Bir ProcessRun iki farklı ekipman tipini kapsar</h2></div>
-                <p>Koşu fermentörde bitmez: farklı bir ekipman tipinde (conditioning / Brite tankı) olgunlaşır. Bu tankın ölçüm şeması fermentörünkinden ayrıktır ve iki arıza yalnız burada yaşar. Fermentör asset modeli bu arızaları yapısal olarak göremez; ProcessRun tek modelle yakalar.</p>
+                <div><p class="section-kicker">Multi-equipment type</p><h2>One ProcessRun spans two different equipment types</h2></div>
+                <p>The run does not end in the fermenter: it matures in a different equipment type (conditioning / Brite tank). The measurement schema of this tank is disjoint from the fermenter's, and two faults live only here. The fermenter asset model is structurally blind to these faults; ProcessRun catches them with a single model.</p>
             </div>
             <div class="proof-grid" id="cross-headline"></div>
             <div class="claim-grid" style="margin-top:14px">
                 <div class="claim-panel">
-                    <h3>Conditioning ProcessRun modeli (tek global model)</h3>
+                    <h3>Conditioning ProcessRun model (single global model)</h3>
                     <div id="cross-site-table"></div>
                     <p class="takeaway" id="cross-note"></p>
                 </div>
                 <div class="claim-panel">
-                    <h3>Conditioning-özel arızalar — fermentör şemasında bu sinyaller yok</h3>
+                    <h3>Conditioning-specific faults — signals absent in fermenter schema</h3>
                     <div id="cross-fault-table"></div>
                     <p class="takeaway" id="cross-disjoint-note"></p>
                 </div>
             </div>
             <div class="topology-explorer" style="margin-top:16px">
                 <aside class="topology-controls">
-                    <p class="section-kicker">Conditioning run incelemesi</p>
-                    <select id="cond-site-selector" aria-label="Conditioning topoloji seçimi">
+                    <p class="section-kicker">Conditioning run inspection</p>
+                    <select id="cond-site-selector" aria-label="Conditioning topology selection">
                         <option value="Topology_A">A · 1 × 200 HL · bar</option>
                         <option value="Topology_B" selected>B · 2 × 200 HL · psi</option>
                         <option value="Topology_C">C · 1 × 300 HL · bar</option>
                     </select>
-                    <div class="scenario-toolbar" role="group" aria-label="Conditioning senaryo seçimi">
-                        <button class="scenario-button cond-scenario-button" data-cond-scenario="HEALTHY" aria-pressed="false">Sağlıklı</button>
+                    <div class="scenario-toolbar" role="group" aria-label="Conditioning scenario selection">
+                        <button class="scenario-button cond-scenario-button" data-cond-scenario="HEALTHY" aria-pressed="false">Healthy</button>
                         <button class="scenario-button cond-scenario-button" data-cond-scenario="DIACETYL_STALL" aria-pressed="true">Diacetyl stall</button>
-                        <button class="scenario-button cond-scenario-button" data-cond-scenario="PRESSURE_LOSS" aria-pressed="false">Basınç kaybı</button>
+                        <button class="scenario-button cond-scenario-button" data-cond-scenario="PRESSURE_LOSS" aria-pressed="false">Pressure loss</button>
                     </div>
                     <div id="cond-run-stats"></div>
                     <p class="scenario-explain" id="cond-run-note"></p>
                 </aside>
                 <div class="topology-charts">
-                    <div class="chart-panel"><div class="chart-title"><h3>Conditioning sinyalleri</h3><span>VDK (diacetyl) ve tank basıncı — fermentörde olmayan sinyaller</span></div><canvas id="cond-signal-chart"></canvas><div class="model-key"><span><i style="background:#dc8c22"></i>VDK (ppb)</span><span><i style="background:#23425b"></i>Basınç (bar)</span></div></div>
-                    <div class="chart-panel"><div class="chart-title"><h3>ProcessRun model kararı</h3><span>1 = anomali · fermentör modeli bu arızayı hiç göremez</span></div><canvas id="cond-decision-chart"></canvas><div class="model-key"><span><i style="background:#087e6a"></i>ProcessRun (conditioning)</span><span><i style="background:#172126"></i>Gerçek durum</span></div></div>
+                    <div class="chart-panel"><div class="chart-title"><h3>Conditioning signals</h3><span>VDK (diacetyl) and tank pressure — signals absent in fermenter</span></div><canvas id="cond-signal-chart"></canvas><div class="model-key"><span><i style="background:#dc8c22"></i>VDK (ppb)</span><span><i style="background:#23425b"></i>Pressure (bar)</span></div></div>
+                    <div class="chart-panel"><div class="chart-title"><h3>ProcessRun model decision</h3><span>1 = anomaly · fermenter model can never see this fault</span></div><canvas id="cond-decision-chart"></canvas><div class="model-key"><span><i style="background:#087e6a"></i>ProcessRun (conditioning)</span><span><i style="background:#172126"></i>Ground truth</span></div></div>
                 </div>
             </div>
         </section>
 
         <section>
-            <div class="section-head"><div><p class="section-kicker">White paper çıkarımı</p><h2>Kanıt ne söylüyor, ne söylemiyor?</h2></div></div>
+            <div class="section-head"><div><p class="section-kicker">White paper conclusions</p><h2>What the evidence says and does not say</h2></div></div>
             <div class="interpretation">
-                <article><div class="number">01</div><h3>Analiz birimi sabittir</h3><p>Bir, iki veya üç fermentör aynı ProcessRun sözleşmesine bağlanır; ortalama koşu durumuyla ekipmanlar arası yayılım birlikte korunur.</p></article>
-                <article><div class="number">02</div><h3>Asset kontrolü adildir</h3><p>Üç özel adaptör de aynı kanonik sayıları üretir. Ayrım dönüşüm yeteneği değil, üç topoloji sözleşmesine karşı tek genel agregatörün sahiplik sınırıdır.</p></article>
-                <article><div class="number">03</div><h3>Görülmemiş topoloji kalibrasyon ister</h3><p>A+B global modeli C’de çalışır, fakat sağlıklı FPR üretim eşiğinin üzerindedir. Ortak sözleşme yerel normal davranışı öğrenme ihtiyacını ortadan kaldırmaz.</p></article>
-                <article><div class="number">04</div><h3>Koşu, tek ekipman tipini aşar</h3><p>ProcessRun fermentör + conditioning tankını kapsar. Ekipman-tipi başına asset satırları ayrık şemaya sahiptir ve tek modele istiflenemez; koşuyu baştan sona tutan tek analitik birim proses sözleşmesidir.</p></article>
+                <article><div class="number">01</div><h3>Analysis unit is fixed</h3><p>One, two, or three fermenters map to the same ProcessRun contract; representative run state and equipment spread are preserved together.</p></article>
+                <article><div class="number">02</div><h3>Asset control is fair</h3><p>All three custom adapters produce the exact same canonical numbers. The difference is not transformation capability, but the ownership boundary of a single generic aggregator versus three topology contracts.</p></article>
+                <article><div class="number">03</div><h3>Unseen topology requires calibration</h3><p>The global model trained on A+B works on C, but healthy FPR is above the production threshold. A shared contract does not remove the need to learn local normal behavior.</p></article>
+                <article><div class="number">04</div><h3>Runs span beyond one equipment type</h3><p>ProcessRun covers both fermenter + conditioning tank. Asset rows per equipment type have disjoint schemas and cannot be stacked; the process contract is the only analytical unit holding the run end-to-end.</p></article>
             </div>
         </section>
 
-        <footer>Kaynak: sabit seed ile yerel fiziksel simülasyon. Eğitim ve test batch’leri ayrıdır; anomalili batch’ler yalnızca değerlendirmede kullanılır.</footer>
+        <footer>Source: local physical simulation with a fixed seed. Training and test batches are separate; anomalous batches are only used in evaluation.</footer>
     </main>
 
     <script src="data/results.js"></script>
@@ -487,25 +446,25 @@
             return `<article class="transfer-card ${kind}">
                 <span class="stage">${stage}</span><h3>${title}</h3>
                 <div class="score">${pct(metrics.macro_f1)}</div><div class="score-label">macro-F1</div>
-                <div class="interval">%95 batch CI: ${pct(interval.low)}–${pct(interval.high)}</div>
-                <div class="mini-pair"><div>Balanced accuracy<strong>${pct(metrics.balanced_accuracy)}</strong></div><div>Sağlıklı FPR<strong>${pct(metrics.fpr)}</strong></div></div>
+                <div class="interval">95% batch CI: ${pct(interval.low)}–${pct(interval.high)}</div>
+                <div class="mini-pair"><div>Balanced accuracy<strong>${pct(metrics.balanced_accuracy)}</strong></div><div>Healthy FPR<strong>${pct(metrics.fpr)}</strong></div></div>
                 <p class="takeaway">${note}</p>
             </article>`;
         }
 
         function initSummary() {
             const topologyGlobal = resultsData.process_centric.global_a_b_model;
-            document.getElementById('generated-at').textContent = new Date(resultsData.generated_at).toLocaleString('tr-TR');
+            document.getElementById('generated-at').textContent = new Date(resultsData.generated_at).toLocaleString('en-US');
             document.getElementById('hero-score').textContent = pct(topologyGlobal.Topology_C.macro_f1);
-            document.getElementById('hero-gap').textContent = `C sağlıklı FPR: ${pct(topologyGlobal.Topology_C.fpr)}; topoloji kalibrasyonu gerekli`;
+            document.getElementById('hero-gap').textContent = `C healthy FPR: ${pct(topologyGlobal.Topology_C.fpr)}; topology calibration required`;
             document.getElementById('method-strip').innerHTML = [
-                ['Analiz birimi', resultsData.feature_contract.analysis_unit],
-                ['Ekipman tipleri', (resultsData.feature_contract.spans_equipment_types || []).length + ' (fermentör + conditioning)'],
-                ['Saha hacimleri', Object.values(resultsData.contract.site_volumes_hl).map(v => `${v}`).join(' / ') + ' HL'],
-                ['Fiziksel topolojiler', '1 / 4 / 2 fermentör'],
-                ['Algoritma', resultsData.model_contract.algorithm],
-                ['Eğitim topolojileri', 'A + B'],
-                ['Dış kontrol', 'Görülmemiş topoloji C']
+                ['Analysis unit', resultsData.feature_contract.analysis_unit],
+                ['Equipment types', (resultsData.feature_contract.spans_equipment_types || []).length + ' (fermenter + conditioning)'],
+                ['Site volumes', Object.values(resultsData.contract.site_volumes_hl).map(v => `${v}`).join(' / ') + ' HL'],
+                ['Physical topologies', '1 / 4 / 2 fermenter'],
+                ['Algorithm', resultsData.model_contract.algorithm],
+                ['Training topologies', 'A + B'],
+                ['Unseen control', 'Unseen topology C']
             ].map(item => `<div class="method-item"><span>${item[0]}</span><strong>${item[1]}</strong></div>`).join('');
             initRawTransfer(resultsData);
             initTopology(resultsData);
@@ -520,28 +479,28 @@
             const bySite = cross.conditioning_process_model.by_site;
             const contract = data.contract.cross_equipment;
             document.getElementById('cross-headline').innerHTML = [
-                ['Ekipman tipi', `${contract.equipment_types.length} (fermentör + conditioning)`],
-                ['Conditioning A+B→C (görülmemiş)', pct1(bySite.Topology_C.macro_f1)],
-                ['Ham şemalar ayrık', contract.raw_schemas_disjoint ? 'Evet (disjoint)' : 'Hayır'],
-                ['Çok-tip tanım oranı', `${own.multi_type_reuse_ratio}× (${own.asset_definitions_multi_type_now} adaptör → 1)`]
+                ['Equipment type', `${contract.equipment_types.length} (fermenter + conditioning)`],
+                ['Conditioning A+B→C (unseen)', pct1(bySite.Topology_C.macro_f1)],
+                ['Raw schemas disjoint', contract.raw_schemas_disjoint ? 'Yes (disjoint)' : 'No'],
+                ['Multi-type definition ratio', `${own.multi_type_reuse_ratio}× (${own.asset_definitions_multi_type_now} adapters → 1)`]
             ].map(i => `<div class="proof-item"><span>${i[0]}</span><strong>${i[1]}</strong></div>`).join('');
 
-            const siteLabel = { Topology_A: 'A (görülen)', Topology_B: 'B (görülen)', Topology_C: 'C (görülmemiş)' };
+            const siteLabel = { Topology_A: 'A (seen)', Topology_B: 'B (seen)', Topology_C: 'C (unseen)' };
             document.getElementById('cross-site-table').innerHTML =
-                `<table class="mini-table"><thead><tr><th>Saha</th><th>macro-F1</th><th>Sağlıklı FPR</th></tr></thead><tbody>${
+                `<table class="mini-table"><thead><tr><th>Site</th><th>macro-F1</th><th>Healthy FPR</th></tr></thead><tbody>${
                     ['Topology_A', 'Topology_B', 'Topology_C'].map(s =>
                         `<tr><td>${siteLabel[s]}</td><td><strong>${pct1(bySite[s].macro_f1)}</strong></td><td style="color:var(--muted)">${pct1(bySite[s].fpr)}</td></tr>`).join('')}</tbody></table>`;
             document.getElementById('cross-note').textContent =
-                'Aynı algoritma ve holdout; tek global model üç conditioning topolojisinde (farklı tank sayısı, °C/°F, bar/psi) çalışır.';
+                'Same algorithm and holdout; one global model works on three conditioning topologies (different tank count, °C/°F, bar/psi).';
 
             const recall = cross.conditioning_only_fault_recall;
             const signals = cross.fault_carrying_signals;
             document.getElementById('cross-fault-table').innerHTML =
-                `<table class="mini-table"><thead><tr><th>Arıza</th><th>Taşıyan sinyal</th><th>Recall</th></tr></thead><tbody>${
+                `<table class="mini-table"><thead><tr><th>Fault</th><th>Carrying signal</th><th>Recall</th></tr></thead><tbody>${
                     Object.keys(recall).map(f =>
                         `<tr><td>${f}</td><td style="color:var(--muted)">${signals[f]}</td><td><strong>${pct1(recall[f])}</strong></td></tr>`).join('')}</tbody></table>`;
             document.getElementById('cross-disjoint-note').textContent =
-                `Fermentör ölçüm kolonları (${contract.fermenter_measurement_columns.join(', ')}) ile conditioning kolonları (${contract.conditioning_measurement_columns.join(', ')}) ayrık; fermentör modeli VDK/basıncı yapısal olarak göremez.`;
+                `Fermenter measurement columns (${contract.fermenter_measurement_columns.join(', ')}) and conditioning columns (${contract.conditioning_measurement_columns.join(', ')}) are disjoint; fermenter model cannot structurally see VDK/pressure.`;
             updateConditioningView();
         }
 
@@ -552,14 +511,14 @@
             const gen = data.genealogy;
             const own = data.ownership_cost;
             document.getElementById('enrichment-headline').innerHTML = [
-                ['Veri-katmanı kazancı · OCSVM', `+${(delta.OneClassSVM * 100).toFixed(0)} pt`],
-                ['Veri-katmanı kazancı · IForest', `+${(delta.IsolationForest * 100).toFixed(0)} pt`],
+                ['Data-layer gain · OCSVM', `+${(delta.OneClassSVM * 100).toFixed(0)} pt`],
+                ['Data-layer gain · IForest', `+${(delta.IsolationForest * 100).toFixed(0)} pt`],
                 ['Blend genealogy macro-F1', pct1(gen.metrics.macro_f1)],
-                ['Tanım tekrar oranı', `${own.definition_reuse_ratio}× (N adaptör → 1)`]
+                ['Definition reuse ratio', `${own.definition_reuse_ratio}× (N adapters → 1)`]
             ].map(i => `<div class="proof-item"><span>${i[0]}</span><strong>${i[1]}</strong></div>`).join('');
 
             // Robustness: algo x arm mean±std macro-F1
-            const armLabel = { raw_asset_A_to_B: 'Ham A→B', process_global_to_B: 'Proses A+B→B', process_global_to_C: 'Proses →C' };
+            const armLabel = { raw_asset_A_to_B: 'Raw A→B', process_global_to_B: 'Process A+B→B', process_global_to_C: 'Process →C' };
             let rows = rob.algorithms.map(algo => {
                 const cells = rob.arms.map(arm => {
                     const m = rob.summary[algo][arm].macro_f1;
@@ -568,9 +527,9 @@
                 return `<tr><td><strong>${algo}</strong></td>${cells}</tr>`;
             }).join('');
             document.getElementById('robustness-table').innerHTML =
-                `<table class="mini-table"><thead><tr><th>Algoritma</th>${rob.arms.map(a => `<th>${armLabel[a]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+                `<table class="mini-table"><thead><tr><th>Algorithm</th>${rob.arms.map(a => `<th>${armLabel[a]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
             document.getElementById('robustness-note').textContent =
-                `${rob.seeds.length} tohum × ${rob.algorithms.length} algoritma; ham kol her algoritmada çöker, proses her algoritmada üstündür (macro-F1 %).`;
+                `${rob.seeds.length} seeds × ${rob.algorithms.length} algorithms; raw arm collapses on all algorithms, process is superior on all (macro-F1 %).`;
 
             // Ablation
             const steps = data.ablation.steps;
@@ -581,7 +540,7 @@
             // Fault taxonomy
             const fx = data.fault_taxonomy;
             document.getElementById('fault-table').innerHTML =
-                `<table class="mini-table"><thead><tr><th>Arıza</th><th>Taşıyan sinyal</th><th>Recall</th></tr></thead><tbody>${
+                `<table class="mini-table"><thead><tr><th>Fault</th><th>Carrying signal</th><th>Recall</th></tr></thead><tbody>${
                     Object.entries(fx).map(([fault, v]) =>
                         `<tr><td>${fault}</td><td style="color:var(--muted)">${v.carrying_signal}</td><td><strong>${pct1(v.recall)}</strong></td></tr>`).join('')}</tbody></table>`;
 
@@ -591,7 +550,7 @@
                 `<table class="mini-table"><thead><tr><th>k (C healthy batch)</th><th>FPR</th><th>macro-F1</th></tr></thead><tbody>${
                     curve.map(c => `<tr><td>${c.k_healthy_c_batches}</td><td><strong>${pct1(c.fpr)}</strong></td><td>${pct1(c.macro_f1)}</td></tr>`).join('')}</tbody></table>`;
             document.getElementById('genealogy-note').textContent =
-                `Blend genealogy: ${gen.blend_lots} lot, macro-F1 ${pct1(gen.metrics.macro_f1)} — varlık hiyerarşisinin ifade edemediği çok-bire ilişki run düzeyinde tespit edilir.`;
+                `Blend genealogy: ${gen.blend_lots} lots, macro-F1 ${pct1(gen.metrics.macro_f1)} — many-to-one relationship, which the asset hierarchy cannot express, is detected at the run level.`;
         }
 
         function initRawTransfer(topology) {
@@ -599,15 +558,15 @@
             const globalB = topology.process_centric.global_a_b_model.Topology_B;
             const shift = raw.distribution_shift;
             document.getElementById('raw-transfer-grid').innerHTML = [
-                metricCard('Ham asset · ev sahası', 'A modeli → A (ham °C)', raw.a_on_a_raw, 'asset', 'Kendi ham şemasında model güçlü: birim ve ölçek eğitimle aynı.'),
-                metricCard('Ham asset · saha transferi', 'A modeli → B (ham °F)', raw.a_on_b_raw, 'asset', 'Aynı model naif kolon hizasıyla B ham şemasına uygulanınca çöküyor: her şeyi anomali işaretliyor.'),
-                metricCard('Proses sözleşmesi', 'A+B modeli → B (kanonik)', globalB, 'process', 'Aynı algoritma; sadece veri katmanı intensive proses sözleşmesine dönüyor.')
+                metricCard('Raw asset · home site', 'Model A → A (raw °C)', raw.a_on_a_raw, 'asset', 'Model is strong in its own raw schema: unit and scale are the same as training.'),
+                metricCard('Raw asset · site transfer', 'Model A → B (raw °F)', raw.a_on_b_raw, 'asset', 'The same model collapses when applied to B raw schema with naive column alignment: flags everything as anomalous.'),
+                metricCard('Process contract', 'Model A+B → B (canonical)', globalB, 'process', 'Same algorithm; only the data layer changes to the intensive process contract.')
             ].join('');
             document.getElementById('raw-transfer-shift').textContent =
-                `Dağılım kayması: eğitim ${shift.train_temp_mean.toFixed(1)} ${shift.train_temp_unit}° / ${shift.train_actuator_type}, `
+                `Distribution shift: train ${shift.train_temp_mean.toFixed(1)} ${shift.train_temp_unit}° / ${shift.train_actuator_type}, `
                 + `test ${shift.test_temp_mean.toFixed(1)} ${shift.test_temp_unit}° / ${shift.test_actuator_type}. `
-                + `Ham soğutma ölçeği ${shift.train_cooling_scale.toFixed(1)} → ${shift.test_cooling_scale.toFixed(1)} (hacimle büyüyor). `
-                + 'Proses sözleşmesi bu birim ve ölçek farkını intensive feature\'larla nötrler.';
+                + `Raw cooling scale ${shift.train_cooling_scale.toFixed(1)} → ${shift.test_cooling_scale.toFixed(1)} (grows with volume). `
+                + 'The process contract neutralizes this unit and scale discrepancy using intensive features.';
         }
 
         function initTopology(topology) {
@@ -617,16 +576,16 @@
             const global = topology.process_centric.global_a_b_model;
             const equalityCount = Object.values(contract.canonical_outputs_numerically_equal).filter(Boolean).length;
             document.getElementById('topology-raw-counts').textContent = Object.values(contract.raw_feature_counts).join(' / ');
-            document.getElementById('topology-transform-counts').textContent = `${contract.asset_specific_adapter_count} adaptör / ${contract.generic_process_aggregator_count} agregatör`;
-            document.getElementById('topology-contract-equality').textContent = `${equalityCount}/3 sayısal eşit`;
-            document.getElementById('topology-utility-allocation').textContent = contract.shared_utility_allocation_available ? 'Mevcut' : 'C için mümkün değil';
+            document.getElementById('topology-transform-counts').textContent = `${contract.asset_specific_adapter_count} adapters / ${contract.generic_process_aggregator_count} aggregators`;
+            document.getElementById('topology-contract-equality').textContent = `${equalityCount}/3 numerically equal`;
+            document.getElementById('topology-utility-allocation').textContent = contract.shared_utility_allocation_available ? 'Available' : 'Not possible for C';
             document.getElementById('topology-metrics-grid').innerHTML = [
-                metricCard('Asset-local', 'A · 1×200 HL', local.Topology_A, 'asset', 'Tek monolitik topoloji için ayrı model.'),
-                metricCard('Asset-local', 'B · 4×100 HL', local.Topology_B, 'asset', 'Paralel grup için ayrı adaptör ve model.'),
-                metricCard('Asset-local', 'C · 2×150 HL', local.Topology_C, 'asset', 'Ortak utility topolojisi için ayrı model.'),
-                metricCard('Topoloji transferi', 'A-only model → B', single.Topology_B, '', 'Ortak alan adları tek başına paralel topolojiyi öğretmiyor.'),
-                metricCard('Global proses', 'A+B model → B', global.Topology_B, 'process', 'Monolitik ve paralel normal davranış tek modelde öğreniliyor.'),
-                metricCard('Unseen topoloji', 'A+B model → C', global.Topology_C, '', 'Ortak utility ile çalışıyor; FPR yerel kalibrasyon gerektiriyor.')
+                metricCard('Asset-local', 'A · 1×200 HL', local.Topology_A, 'asset', 'Separate model for a single monolithic topology.'),
+                metricCard('Asset-local', 'B · 4×100 HL', local.Topology_B, 'asset', 'Separate adapter and model for a parallel group.'),
+                metricCard('Asset-local', 'C · 2×150 HL', local.Topology_C, 'asset', 'Separate model for a shared utility topology.'),
+                metricCard('Topology transfer', 'A-only model → B', single.Topology_B, '', 'Common field names alone do not teach the parallel topology.'),
+                metricCard('Global process', 'A+B model → B', global.Topology_B, 'process', 'Monolithic and parallel normal behaviors are learned in a single model.'),
+                metricCard('Unseen topology', 'A+B model → C', global.Topology_C, '', 'Works with shared utility; FPR requires local calibration.')
             ].join('');
             updateTopologyView();
         }
@@ -667,7 +626,7 @@
                 context.fillText((meanMax - tick / 4 * (meanMax - meanMin)).toFixed(0) + '°', 7, y + 4);
                 context.fillText((spreadMax - tick / 4 * spreadMax).toFixed(0) + 'Δ', width - 38, y + 4);
             }
-            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} sa`, pad.left + hour / 168 * innerW - 10, height - 7));
+            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} hr`, pad.left + hour / 168 * innerW - 10, height - 7));
             const injectionIndex = data.ground_truth.findIndex(value => value === 1);
             if (injectionIndex >= 0) {
                 const x = xFor(injectionIndex); context.strokeStyle = COLORS.asset; context.setLineDash([4, 4]);
@@ -682,7 +641,7 @@
             const pad = { left: 82, right: 12, top: 7, bottom: 22 };
             const innerW = width - pad.left - pad.right;
             const rows = [
-                ['Gerçek', data.ground_truth, COLORS.ink],
+                ['Ground truth', data.ground_truth, COLORS.ink],
                 ['Asset-local', data.asset_local_prediction, COLORS.asset],
                 ['Global A+B', data.global_prediction, COLORS.process]
             ];
@@ -697,7 +656,7 @@
                 row[1].forEach((value, index) => { if (value) context.fillRect(pad.left + index * stepWidth, y + 4, Math.max(1, stepWidth), rowHeight - 8); });
             });
             context.fillStyle = COLORS.muted;
-            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} sa`, pad.left + hour / 168 * innerW - 10, height - 4));
+            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} hr`, pad.left + hour / 168 * innerW - 10, height - 4));
         }
 
         function updateTopologyView() {
@@ -712,12 +671,12 @@
             document.getElementById('topology-run-stats').innerHTML = [
                 ['Asset-local macro-F1', pct(local.macro_f1)],
                 ['Global model macro-F1', pct(global.macro_f1)],
-                ['Global sağlıklı FPR', pct(global.fpr)]
+                ['Global healthy FPR', pct(global.fpr)]
             ].map(item => `<div class="scenario-stat"><span>${item[0]}</span><strong>${item[1]}</strong></div>`).join('');
             const shared = siteId === 'Topology_C';
             document.getElementById('topology-run-note').textContent = shared
-                ? 'Ortak glikol etkisi proses run düzeyinde karşılaştırılır; tank bazında tahsis edilmediği için veri uydurulmaz.'
-                : 'Sıcaklık ortalaması lot durumunu, yayılım ise ekipmanlar arası dengesizliği temsil eder.';
+                ? 'Shared glycol impact is compared at the process run level; since it is not allocated per tank, data is not fabricated.'
+                : 'Temperature average represents the batch status, while spread represents the imbalance between equipment.';
             drawTopologySignalChart(data);
             drawTopologyDecisionChart(data);
         }
@@ -739,7 +698,7 @@
                 context.fillText((vdkMax - tick / 4 * vdkMax).toFixed(0), 7, y + 4);
                 context.fillText((presMax - tick / 4 * presMax).toFixed(1), width - 42, y + 4);
             }
-            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} sa`, pad.left + hour / 168 * innerW - 10, height - 7));
+            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} hr`, pad.left + hour / 168 * innerW - 10, height - 7));
             const injectionIndex = data.ground_truth.findIndex(value => value === 1);
             if (injectionIndex >= 0) {
                 const x = xFor(injectionIndex); context.strokeStyle = COLORS.asset; context.setLineDash([4, 4]);
@@ -754,7 +713,7 @@
             const pad = { left: 108, right: 12, top: 7, bottom: 22 };
             const innerW = width - pad.left - pad.right;
             const rows = [
-                ['Gerçek', data.ground_truth, COLORS.ink],
+                ['Ground truth', data.ground_truth, COLORS.ink],
                 ['ProcessRun', data.global_prediction, COLORS.process]
             ];
             const rowHeight = (height - pad.top - pad.bottom) / rows.length;
@@ -768,7 +727,7 @@
                 row[1].forEach((value, index) => { if (value) context.fillRect(pad.left + index * stepWidth, y + 4, Math.max(1, stepWidth), rowHeight - 8); });
             });
             context.fillStyle = COLORS.muted;
-            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} sa`, pad.left + hour / 168 * innerW - 10, height - 4));
+            [0, 48, 96, 144].forEach(hour => context.fillText(`${hour} hr`, pad.left + hour / 168 * innerW - 10, height - 4));
         }
 
         function updateConditioningView() {
@@ -781,14 +740,14 @@
             const data = (cross.series[siteId] || {})[scenario];
             const site = cross.conditioning_process_model.by_site[siteId];
             const noteMap = {
-                HEALTHY: 'Sağlıklı olgunlaşma: VDK hedefe iner, basınç setpoint\'te tutulur; model temiz.',
-                DIACETYL_STALL: 'VDK düşmüyor (rest başarısız). Sinyal yalnız diacetyl\'de; fermentör şemasında VDK yok.',
-                PRESSURE_LOSS: 'Tank basıncı sızıyor; karbonasyon setpoint\'e ulaşamıyor. Sinyal yalnız basınçta.'
+                HEALTHY: 'Healthy maturation: VDK decreases to target, pressure is held at setpoint; model is clean.',
+                DIACETYL_STALL: 'VDK does not decrease (failed rest). Signal only in diacetyl; VDK absent in fermenter schema.',
+                PRESSURE_LOSS: 'Tank pressure leaks; carbonation cannot reach setpoint. Signal only in pressure.'
             };
             document.getElementById('cond-run-stats').innerHTML = [
                 ['ProcessRun macro-F1', pct(site.macro_f1)],
-                ['Sağlıklı FPR', pct(site.fpr)],
-                ['Fermentör görebilir mi?', 'Hayır (disjoint)']
+                ['Healthy FPR', pct(site.fpr)],
+                ['Fermenter can see?', 'No (disjoint)']
             ].map(item => `<div class="scenario-stat"><span>${item[0]}</span><strong>${item[1]}</strong></div>`).join('');
             document.getElementById('cond-run-note').textContent = noteMap[scenario] || '';
             if (!data) return;
@@ -798,7 +757,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             if (typeof resultsData === 'undefined') {
-                document.body.innerHTML = '<main class="shell"><h1>Sonuç verisi bulunamadı</h1><p>simulator.py, schemas.py ve analyzer.py çalıştırılmalıdır.</p></main>';
+                document.body.innerHTML = '<main class="shell"><h1>No results data found</h1><p>Run simulator.py, schemas.py and analyzer.py first.</p></main>';
                 return;
             }
             initSummary();

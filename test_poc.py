@@ -20,7 +20,7 @@ class TopologyContractTests(unittest.TestCase):
             cls.results = json.load(file)
         cls.process = pd.read_csv("data/topology_process_contract.csv")
 
-    # --- Fizik ve üretim ---
+    # --- Physics and production ---
     def test_batch_generation_is_reproducible_and_physically_bounded(self):
         tank = vessel_config("Topology_A", 0)
         product = product_config("Ale")
@@ -51,7 +51,7 @@ class TopologyContractTests(unittest.TestCase):
             self.process.groupby("run_id").size().eq(config.TOTAL_STEPS).all()
         )
 
-    # --- Sözleşme yapısı ---
+    # --- Contract structure ---
     def test_one_contract_replaces_three_asset_adapters(self):
         self.assertFalse(self.manifest["raw_schemas_identical"])
         self.assertEqual(
@@ -85,7 +85,7 @@ class TopologyContractTests(unittest.TestCase):
         self.assertEqual(ownership["process_definitions_now"], 1)
         self.assertEqual(ownership["definition_reuse_ratio"], float(len(config.TOPOLOGY_SITE_CONFIGS)))
 
-    # --- Ana iddia: veri katmanı ---
+    # --- Core claim: data layer ---
     def test_raw_asset_model_collapses_but_process_contract_transfers(self):
         raw_transfer = self.results["asset_centric"]["raw_transfer"]
         a_on_a = raw_transfer["a_on_a_raw"]
@@ -118,7 +118,7 @@ class TopologyContractTests(unittest.TestCase):
         self.assertEqual(process["training_topologies"], ["Topology_A", "Topology_B"])
         self.assertEqual(process["unseen_topology"], "Topology_C")
 
-    # --- Zenginleştirmeler (Faz 2/3) ---
+    # --- Enrichments (Phase 2/3) ---
     def test_product_matrix_detects_both_products(self):
         grid = self.results["product_matrix"]["global_process_model"]
         for product_id in config.PRODUCT_IDS:
@@ -151,7 +151,7 @@ class TopologyContractTests(unittest.TestCase):
         for algorithm, gain in delta.items():
             self.assertGreater(gain, 0.0, f"{algorithm} raw->process gain not positive")
 
-    # --- Çok ekipman tipi: ProcessRun iki ekipman tipini kapsar ---
+    # --- Multi-equipment type: ProcessRun covers two equipment types ---
     def test_process_run_spans_two_equipment_types(self):
         self.assertEqual(self.results["feature_contract"]["analysis_unit"], "ProcessRun")
         self.assertEqual(
